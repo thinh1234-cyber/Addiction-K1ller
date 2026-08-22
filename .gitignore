@@ -4,3 +4,6 @@ docs/
 .vs/
 *.pyc
 __pycache__/
+build/
+dist/
+*.spec
