@@ -47,7 +47,7 @@ std::wstring DeviceTracker::get_active_process_name() {
     return to_lower(exe_name);
 }
 
-void DeviceTracker::tick() {
+void DeviceTracker::tick(bool anti_double_counting) {
     auto now = std::chrono::steady_clock::now();
     auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - last_tick_).count();
     last_tick_ = now;
@@ -57,6 +57,6 @@ void DeviceTracker::tick() {
     std::wstring exe_name = get_active_process_name();
     if (exe_name.empty()) return;
 
-    std::wstring key = is_browser(exe_name) ? L"Chrome (Web Browsing)" : exe_name;
+    std::wstring key = (anti_double_counting && is_browser(exe_name)) ? L"Chrome (Web Browsing)" : exe_name;
     app_seconds_[key] += elapsed;
 }

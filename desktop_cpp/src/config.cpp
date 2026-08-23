@@ -2,7 +2,8 @@
 #include <iostream>
 #include <cwctype>
 
-ConfigManager::ConfigManager() {
+ConfigManager::ConfigManager()
+    : autostart_(false), toast_alerts_(true), strict_mode_(false), anti_double_counting_(true) {
     wchar_t appdata[MAX_PATH];
     if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, appdata))) {
         std::wstring dir = std::wstring(appdata) + L"\\AddictionK1ller";
@@ -23,17 +24,62 @@ void ConfigManager::ensure_directory_exists(const std::wstring& path) {
     CreateDirectoryW(path.c_str(), NULL);
 }
 
+void ConfigManager::apply_autostart_registry(bool enable) {
+    HKEY hKey;
+    LONG res = RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0, KEY_SET_VALUE | KEY_QUERY_VALUE, &hKey);
+    if (res == ERROR_SUCCESS) {
+        if (enable) {
+            wchar_t exe_path[MAX_PATH];
+            GetModuleFileNameW(NULL, exe_path, MAX_PATH);
+            std::wstring launcher_path = exe_path;
+            size_t pos = launcher_path.find_last_of(L"\\/");
+            if (pos != std::wstring::npos) {
+                std::wstring dir = launcher_path.substr(0, pos);
+                launcher_path = dir + L"\\Addiction K1ller.exe";
+                if (GetFileAttributesW(launcher_path.c_str()) == INVALID_FILE_ATTRIBUTES) {
+                    launcher_path = exe_path;
+                }
+            }
+            RegSetValueExW(hKey, L"AddictionK1ller", 0, REG_SZ, (BYTE*)launcher_path.c_str(), (DWORD)((launcher_path.length() + 1) * sizeof(wchar_t)));
+        } else {
+            RegDeleteValueW(hKey, L"AddictionK1ller");
+        }
+        RegCloseKey(hKey);
+    }
+}
+
 void ConfigManager::load() {
     blocked_apps_.clear();
     std::wifstream file(config_path_.c_str());
     if (!file.is_open()) return;
 
     std::wstring line;
+    bool reading_settings = false;
     while (std::getline(file, line)) {
         // Trim whitespace
         line.erase(0, line.find_first_not_of(L" \t\r\n"));
         line.erase(line.find_last_not_of(L" \t\r\n") + 1);
-        if (!line.empty()) {
+        if (line.empty()) continue;
+
+        if (line == L"[SETTINGS]") {
+            reading_settings = true;
+            continue;
+        } else if (line == L"[BLOCKED_APPS]") {
+            reading_settings = false;
+            continue;
+        }
+
+        if (reading_settings) {
+            size_t eq = line.find(L'=');
+            if (eq != std::wstring::npos) {
+                std::wstring key = line.substr(0, eq);
+                std::wstring val = line.substr(eq + 1);
+                if (key == L"autostart") autostart_ = (val == L"1");
+                else if (key == L"toast_alerts") toast_alerts_ = (val == L"1");
+                else if (key == L"strict_mode") strict_mode_ = (val == L"1");
+                else if (key == L"anti_double_counting") anti_double_counting_ = (val == L"1");
+            }
+        } else {
             blocked_apps_.push_back(to_lower(line));
         }
     }
@@ -43,9 +89,37 @@ void ConfigManager::save() {
     std::wofstream file(config_path_.c_str());
     if (!file.is_open()) return;
 
+    file << L"[BLOCKED_APPS]\n";
     for (const auto& app : blocked_apps_) {
         file << app << L"\n";
     }
+
+    file << L"\n[SETTINGS]\n";
+    file << L"autostart=" << (autostart_ ? L"1" : L"0") << L"\n";
+    file << L"toast_alerts=" << (toast_alerts_ ? L"1" : L"0") << L"\n";
+    file << L"strict_mode=" << (strict_mode_ ? L"1" : L"0") << L"\n";
+    file << L"anti_double_counting=" << (anti_double_counting_ ? L"1" : L"0") << L"\n";
+}
+
+void ConfigManager::set_autostart(bool enable) {
+    autostart_ = enable;
+    apply_autostart_registry(enable);
+    save();
+}
+
+void ConfigManager::set_toast_alerts(bool enable) {
+    toast_alerts_ = enable;
+    save();
+}
+
+void ConfigManager::set_strict_mode(bool enable) {
+    strict_mode_ = enable;
+    save();
+}
+
+void ConfigManager::set_anti_double_counting(bool enable) {
+    anti_double_counting_ = enable;
+    save();
 }
 
 void ConfigManager::add_blocked_app(const std::wstring& exe_name) {

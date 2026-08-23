@@ -11,7 +11,7 @@
 class DeviceTracker {
 public:
     DeviceTracker();
-    void tick();
+    void tick(bool anti_double_counting = true);
 
     bool is_browser(const std::wstring& exe_name) const;
     std::wstring get_active_process_name();

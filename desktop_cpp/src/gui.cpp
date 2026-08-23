@@ -22,6 +22,8 @@ MainWindow::~MainWindow() {
     if (hFontMain_) DeleteObject(hFontMain_);
     if (hFontTitle_) DeleteObject(hFontTitle_);
     if (hFontBadge_) DeleteObject(hFontBadge_);
+    if (hFontMetric_) DeleteObject(hFontMetric_);
+    if (hFontSub_) DeleteObject(hFontSub_);
     if (hBgBrush_) DeleteObject(hBgBrush_);
     if (hCardBrush_) DeleteObject(hCardBrush_);
     if (hEditBrush_) DeleteObject(hEditBrush_);
@@ -40,9 +42,9 @@ bool MainWindow::init(HINSTANCE hInstance, int nCmdShow) {
     if (!RegisterClassExW(&wc)) return false;
 
     hwnd_ = CreateWindowExW(
-        0, L"AddictionK1llerWindow", L"Addiction K1ller - Modern Desktop Dashboard",
+        0, L"AddictionK1llerWindow", L"Addiction K1ller - Desktop Dashboard",
         WS_OVERLAPPEDWINDOW & ~WS_MAXIMIZEBOX,
-        CW_USEDEFAULT, CW_USEDEFAULT, 720, 560,
+        CW_USEDEFAULT, CW_USEDEFAULT, 760, 550,
         NULL, NULL, hInstance, NULL
     );
 
@@ -50,6 +52,7 @@ bool MainWindow::init(HINSTANCE hInstance, int nCmdShow) {
 
     setup_controls(hwnd_);
     setup_tray_icon(hwnd_);
+    load_settings_to_ui();
     refresh_app_list();
     refresh_stats();
 
@@ -62,72 +65,133 @@ bool MainWindow::init(HINSTANCE hInstance, int nCmdShow) {
 }
 
 void MainWindow::setup_controls(HWND hwnd) {
-    hFontMain_ = CreateFontW(16, 0, 0, 0, FW_MEDIUM, FALSE, FALSE, FALSE, ANSI_CHARSET,
+    hFontMain_ = CreateFontW(15, 0, 0, 0, FW_MEDIUM, FALSE, FALSE, FALSE, ANSI_CHARSET,
                              OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
                              DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
 
-    hFontTitle_ = CreateFontW(22, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, ANSI_CHARSET,
+    hFontTitle_ = CreateFontW(20, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, ANSI_CHARSET,
                               OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
                               DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
 
-    hFontBadge_ = CreateFontW(13, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, ANSI_CHARSET,
+    hFontBadge_ = CreateFontW(12, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, ANSI_CHARSET,
                               OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
                               DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+
+    hFontMetric_ = CreateFontW(18, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, ANSI_CHARSET,
+                               OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
+                               DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+
+    hFontSub_ = CreateFontW(13, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET,
+                            OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
+                            DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
 
     // Header Title
-    HWND hTitle = CreateWindowExW(0, L"STATIC", L"🛡️ Addiction K1ller Desktop (Native C++)",
-                                  WS_CHILD | WS_VISIBLE, 20, 16, 450, 30, hwnd, NULL, NULL, NULL);
+    HWND hTitle = CreateWindowExW(0, L"STATIC", L"🛡️ Addiction K1ller Desktop",
+                                  WS_CHILD | WS_VISIBLE, 18, 14, 380, 28, hwnd, NULL, NULL, NULL);
     SendMessageW(hTitle, WM_SETFONT, (WPARAM)hFontTitle_, TRUE);
 
+    HWND hVerPill = CreateWindowExW(0, L"STATIC", L"V2.1.0",
+                                   WS_CHILD | WS_VISIBLE, 400, 18, 60, 20, hwnd, NULL, NULL, NULL);
+    SendMessageW(hVerPill, WM_SETFONT, (WPARAM)hFontBadge_, TRUE);
+
     HWND hStatusPill = CreateWindowExW(0, L"STATIC", L"🟢 Protection: ACTIVE",
-                                       WS_CHILD | WS_VISIBLE | SS_RIGHT, 480, 20, 210, 24, hwnd, NULL, NULL, NULL);
+                                       WS_CHILD | WS_VISIBLE | SS_RIGHT, 480, 18, 240, 22, hwnd, NULL, NULL, NULL);
     SendMessageW(hStatusPill, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
 
-    // Custom Segmented Nav Tab Buttons (Replaces clunky WC_TABCONTROL box)
-    btn_tab0_ = CreateWindowExW(0, L"BUTTON", L"🚫 Quản Lý App Chặn",
+    // --- LEFT SIDEBAR NAVIGATION BUTTONS ---
+    btn_tab0_ = CreateWindowExW(0, L"BUTTON", L"📊  Thống Kê",
                                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
-                                20, 58, 220, 36, hwnd, (HMENU)ID_BTN_TAB0, NULL, NULL);
+                                18, 55, 175, 42, hwnd, (HMENU)ID_BTN_TAB0, NULL, NULL);
 
-    btn_tab1_ = CreateWindowExW(0, L"BUTTON", L"📊 Thống Kê Sử Dụng Thiết Bị",
+    btn_tab1_ = CreateWindowExW(0, L"BUTTON", L"🚫  Chặn App",
                                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
-                                248, 58, 260, 36, hwnd, (HMENU)ID_BTN_TAB1, NULL, NULL);
+                                18, 105, 175, 42, hwnd, (HMENU)ID_BTN_TAB1, NULL, NULL);
 
-    // --- Tab 1 Controls (App Blocker) ---
-    lbl_input_desc_ = CreateWindowExW(0, L"STATIC", L"Thêm tên file phần mềm (.exe) muốn Tự động đóng & Phát cảnh báo:",
-                                      WS_CHILD | WS_VISIBLE, 20, 110, 670, 22, hwnd, NULL, NULL, NULL);
-    SendMessageW(lbl_input_desc_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
+    btn_tab2_ = CreateWindowExW(0, L"BUTTON", L"⚙️  Cài Đặt",
+                                WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+                                18, 155, 175, 42, hwnd, (HMENU)ID_BTN_TAB2, NULL, NULL);
 
-    edit_input_ = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
-                                  WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,
-                                  20, 138, 380, 34, hwnd, (HMENU)ID_EDIT_INPUT, NULL, NULL);
-    SendMessageW(edit_input_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
-
-    btn_browse_ = CreateWindowExW(0, L"BUTTON", L"📁 Browse .EXE",
-                                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
-                                 412, 138, 128, 34, hwnd, (HMENU)ID_BTN_BROWSE, NULL, NULL);
-
-    btn_add_ = CreateWindowExW(0, L"BUTTON", L"➕ Thêm Chặn",
-                               WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
-                               548, 138, 142, 34, hwnd, (HMENU)ID_BTN_ADD, NULL, NULL);
-
-    list_apps_ = CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
-                                 WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS,
-                                 20, 185, 670, 250, hwnd, (HMENU)ID_LIST_APPS, NULL, NULL);
-    SendMessageW(list_apps_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
-
-    btn_remove_ = CreateWindowExW(0, L"BUTTON", L"❌ Bỏ Chặn App Đã Chọn",
-                                  WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
-                                  20, 450, 230, 36, hwnd, (HMENU)ID_BTN_REMOVE, NULL, NULL);
-
-    // --- Tab 2 Controls (Device Stats) ---
-    lbl_stats_desc_ = CreateWindowExW(0, L"STATIC", L"Thời gian sử dụng thiết bị (Chrome được nhóm riêng chống x2 time):",
-                                      WS_CHILD, 20, 110, 670, 22, hwnd, NULL, NULL, NULL);
+    // --- TAB 0 CONTROLS (Stats Dashboard) ---
+    lbl_stats_desc_ = CreateWindowExW(0, L"STATIC", L"📊 Phân Tích Thời Gian Hoạt Động Thiết Bị:",
+                                      WS_CHILD | WS_VISIBLE, 210, 55, 510, 20, hwnd, NULL, NULL, NULL);
     SendMessageW(lbl_stats_desc_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
+
+    // 3 Metric Cards Titles & Values
+    lbl_metric1_title_ = CreateWindowExW(0, L"STATIC", L"⏱️ Tổng Time Device", WS_CHILD, 210, 82, 160, 18, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_metric1_title_, WM_SETFONT, (WPARAM)hFontSub_, TRUE);
+    lbl_metric1_val_ = CreateWindowExW(0, L"STATIC", L"0s", WS_CHILD, 210, 100, 160, 24, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_metric1_val_, WM_SETFONT, (WPARAM)hFontMetric_, TRUE);
+
+    lbl_metric2_title_ = CreateWindowExW(0, L"STATIC", L"💻 App Đã Theo Dõi", WS_CHILD, 380, 82, 160, 18, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_metric2_title_, WM_SETFONT, (WPARAM)hFontSub_, TRUE);
+    lbl_metric2_val_ = CreateWindowExW(0, L"STATIC", L"0 apps", WS_CHILD, 380, 100, 160, 24, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_metric2_val_, WM_SETFONT, (WPARAM)hFontMetric_, TRUE);
+
+    lbl_metric3_title_ = CreateWindowExW(0, L"STATIC", L"🏆 Top Active App", WS_CHILD, 550, 82, 170, 18, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_metric3_title_, WM_SETFONT, (WPARAM)hFontSub_, TRUE);
+    lbl_metric3_val_ = CreateWindowExW(0, L"STATIC", L"--", WS_CHILD, 550, 100, 170, 24, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_metric3_val_, WM_SETFONT, (WPARAM)hFontMetric_, TRUE);
 
     list_stats_ = CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
                                   WS_CHILD | WS_VSCROLL | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS,
-                                  20, 140, 670, 346, hwnd, (HMENU)ID_LIST_STATS, NULL, NULL);
+                                  210, 135, 510, 350, hwnd, (HMENU)ID_LIST_STATS, NULL, NULL);
     SendMessageW(list_stats_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
+
+    // --- TAB 1 CONTROLS (App Blocker) ---
+    lbl_input_desc_ = CreateWindowExW(0, L"STATIC", L"Thêm file phần mềm (.exe) muốn Tự động đóng & Phát cảnh báo:",
+                                      WS_CHILD, 210, 55, 510, 20, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_input_desc_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
+
+    edit_input_ = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
+                                  WS_CHILD | ES_AUTOHSCROLL,
+                                  210, 80, 240, 32, hwnd, (HMENU)ID_EDIT_INPUT, NULL, NULL);
+    SendMessageW(edit_input_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
+
+    btn_browse_ = CreateWindowExW(0, L"BUTTON", L"📁 Browse",
+                                 WS_CHILD | BS_OWNERDRAW,
+                                 458, 80, 115, 32, hwnd, (HMENU)ID_BTN_BROWSE, NULL, NULL);
+
+    btn_add_ = CreateWindowExW(0, L"BUTTON", L"➕ Thêm Chặn",
+                               WS_CHILD | BS_OWNERDRAW,
+                               580, 80, 140, 32, hwnd, (HMENU)ID_BTN_ADD, NULL, NULL);
+
+    list_apps_ = CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
+                                 WS_CHILD | WS_VSCROLL | LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS,
+                                 210, 122, 510, 310, hwnd, (HMENU)ID_LIST_APPS, NULL, NULL);
+    SendMessageW(list_apps_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
+
+    btn_remove_ = CreateWindowExW(0, L"BUTTON", L"❌ Bỏ Chặn App Đã Chọn",
+                                  WS_CHILD | BS_OWNERDRAW,
+                                  210, 442, 220, 36, hwnd, (HMENU)ID_BTN_REMOVE, NULL, NULL);
+
+    // --- TAB 2 CONTROLS (Desktop Settings) ---
+    lbl_cfg_header_ = CreateWindowExW(0, L"STATIC", L"⚙️ Cài Đặt Ứng Dụng Desktop (Tùy Chỉnh Hệ Thống):",
+                                      WS_CHILD, 210, 55, 510, 20, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_cfg_header_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
+
+    chk_autostart_ = CreateWindowExW(0, L"BUTTON", L"Khởi động cùng Windows (Auto-start on Windows boot)",
+                                     WS_CHILD | BS_AUTOCHECKBOX, 210, 85, 510, 22, hwnd, (HMENU)ID_CHK_AUTOSTART, NULL, NULL);
+    SendMessageW(chk_autostart_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
+    lbl_autostart_desc_ = CreateWindowExW(0, L"STATIC", L"Tự chạy ngầm ứng dụng khi máy tính khởi động để bảo vệ liên tục.", WS_CHILD, 230, 108, 490, 18, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_autostart_desc_, WM_SETFONT, (WPARAM)hFontSub_, TRUE);
+
+    chk_toast_ = CreateWindowExW(0, L"BUTTON", L"Hiển thị Thông Báo Khay Hệ Thống (Tray Toast Alerts)",
+                                 WS_CHILD | BS_AUTOCHECKBOX, 210, 140, 510, 22, hwnd, (HMENU)ID_CHK_TOAST, NULL, NULL);
+    SendMessageW(chk_toast_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
+    lbl_toast_desc_ = CreateWindowExW(0, L"STATIC", L"Hiện thông báo balloon ngầm khi một phần mềm bị tự động đóng.", WS_CHILD, 230, 163, 490, 18, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_toast_desc_, WM_SETFONT, (WPARAM)hFontSub_, TRUE);
+
+    chk_strict_ = CreateWindowExW(0, L"BUTTON", L"Chế Độ Tập Trung Cao Độ (Strict Protection Mode)",
+                                  WS_CHILD | BS_AUTOCHECKBOX, 210, 195, 510, 22, hwnd, (HMENU)ID_CHK_STRICT, NULL, NULL);
+    SendMessageW(chk_strict_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
+    lbl_strict_desc_ = CreateWindowExW(0, L"STATIC", L"Khóa việc tự gỡ phần mềm khỏi danh sách chặn để chống tự phá rào.", WS_CHILD, 230, 218, 490, 18, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_strict_desc_, WM_SETFONT, (WPARAM)hFontSub_, TRUE);
+
+    chk_antidouble_ = CreateWindowExW(0, L"BUTTON", L"Nhóm Trình Duyệt Chống X2 Time (Anti-Double-Counting)",
+                                      WS_CHILD | BS_AUTOCHECKBOX, 210, 250, 510, 22, hwnd, (HMENU)ID_CHK_ANTIDOUBLE, NULL, NULL);
+    SendMessageW(chk_antidouble_, WM_SETFONT, (WPARAM)hFontMain_, TRUE);
+    lbl_antidouble_desc_ = CreateWindowExW(0, L"STATIC", L"Tự động nhóm Chrome, Edge, Brave để tránh nhân đôi thời gian lướt web.", WS_CHILD, 230, 273, 490, 18, hwnd, NULL, NULL, NULL);
+    SendMessageW(lbl_antidouble_desc_, WM_SETFONT, (WPARAM)hFontSub_, TRUE);
 
     update_layout_visibility();
 }
@@ -145,23 +209,65 @@ void MainWindow::setup_tray_icon(HWND hwnd) {
 }
 
 void MainWindow::show_toast(const std::wstring& title, const std::wstring& message) {
+    if (!config_.get_toast_alerts()) return;
     lstrcpyW(nid_.szInfoTitle, title.c_str());
     lstrcpyW(nid_.szInfo, message.c_str());
     nid_.dwInfoFlags = NIIF_INFO;
     Shell_NotifyIconW(NIM_MODIFY, &nid_);
 }
 
+void MainWindow::load_settings_to_ui() {
+    SendMessageW(chk_autostart_, BM_SETCHECK, config_.get_autostart() ? BST_CHECKED : BST_UNCHECKED, 0);
+    SendMessageW(chk_toast_, BM_SETCHECK, config_.get_toast_alerts() ? BST_CHECKED : BST_UNCHECKED, 0);
+    SendMessageW(chk_strict_, BM_SETCHECK, config_.get_strict_mode() ? BST_CHECKED : BST_UNCHECKED, 0);
+    SendMessageW(chk_antidouble_, BM_SETCHECK, config_.get_anti_double_counting() ? BST_CHECKED : BST_UNCHECKED, 0);
+}
+
+void MainWindow::save_settings_from_ui() {
+    bool auto_start = (SendMessageW(chk_autostart_, BM_GETCHECK, 0, 0) == BST_CHECKED);
+    bool toast = (SendMessageW(chk_toast_, BM_GETCHECK, 0, 0) == BST_CHECKED);
+    bool strict = (SendMessageW(chk_strict_, BM_GETCHECK, 0, 0) == BST_CHECKED);
+    bool antidouble = (SendMessageW(chk_antidouble_, BM_GETCHECK, 0, 0) == BST_CHECKED);
+
+    config_.set_autostart(auto_start);
+    config_.set_toast_alerts(toast);
+    config_.set_strict_mode(strict);
+    config_.set_anti_double_counting(antidouble);
+}
+
 void MainWindow::update_layout_visibility() {
     BOOL is_tab0 = (current_tab_ == 0);
-    ShowWindow(lbl_input_desc_, is_tab0 ? SW_SHOW : SW_HIDE);
-    ShowWindow(edit_input_, is_tab0 ? SW_SHOW : SW_HIDE);
-    ShowWindow(btn_browse_, is_tab0 ? SW_SHOW : SW_HIDE);
-    ShowWindow(btn_add_, is_tab0 ? SW_SHOW : SW_HIDE);
-    ShowWindow(list_apps_, is_tab0 ? SW_SHOW : SW_HIDE);
-    ShowWindow(btn_remove_, is_tab0 ? SW_SHOW : SW_HIDE);
+    BOOL is_tab1 = (current_tab_ == 1);
+    BOOL is_tab2 = (current_tab_ == 2);
 
-    ShowWindow(lbl_stats_desc_, !is_tab0 ? SW_SHOW : SW_HIDE);
-    ShowWindow(list_stats_, !is_tab0 ? SW_SHOW : SW_HIDE);
+    // Tab 0 (Stats)
+    ShowWindow(lbl_stats_desc_, is_tab0 ? SW_SHOW : SW_HIDE);
+    ShowWindow(lbl_metric1_title_, is_tab0 ? SW_SHOW : SW_HIDE);
+    ShowWindow(lbl_metric1_val_, is_tab0 ? SW_SHOW : SW_HIDE);
+    ShowWindow(lbl_metric2_title_, is_tab0 ? SW_SHOW : SW_HIDE);
+    ShowWindow(lbl_metric2_val_, is_tab0 ? SW_SHOW : SW_HIDE);
+    ShowWindow(lbl_metric3_title_, is_tab0 ? SW_SHOW : SW_HIDE);
+    ShowWindow(lbl_metric3_val_, is_tab0 ? SW_SHOW : SW_HIDE);
+    ShowWindow(list_stats_, is_tab0 ? SW_SHOW : SW_HIDE);
+
+    // Tab 1 (App Blocker)
+    ShowWindow(lbl_input_desc_, is_tab1 ? SW_SHOW : SW_HIDE);
+    ShowWindow(edit_input_, is_tab1 ? SW_SHOW : SW_HIDE);
+    ShowWindow(btn_browse_, is_tab1 ? SW_SHOW : SW_HIDE);
+    ShowWindow(btn_add_, is_tab1 ? SW_SHOW : SW_HIDE);
+    ShowWindow(list_apps_, is_tab1 ? SW_SHOW : SW_HIDE);
+    ShowWindow(btn_remove_, is_tab1 ? SW_SHOW : SW_HIDE);
+
+    // Tab 2 (Settings)
+    ShowWindow(lbl_cfg_header_, is_tab2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(chk_autostart_, is_tab2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(lbl_autostart_desc_, is_tab2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(chk_toast_, is_tab2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(lbl_toast_desc_, is_tab2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(chk_strict_, is_tab2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(lbl_strict_desc_, is_tab2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(chk_antidouble_, is_tab2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(lbl_antidouble_desc_, is_tab2 ? SW_SHOW : SW_HIDE);
 
     InvalidateRect(hwnd_, NULL, TRUE);
 }
@@ -178,6 +284,27 @@ void MainWindow::refresh_app_list() {
 void MainWindow::refresh_stats() {
     SendMessageW(list_stats_, LB_RESETCONTENT, 0, 0);
     const auto& stats = tracker_.get_stats();
+
+    uint64_t total_sec = 0;
+    std::wstring top_app = L"--";
+    uint64_t top_sec = 0;
+
+    for (const auto& pair : stats) {
+        total_sec += pair.second;
+        if (pair.second > top_sec) {
+            top_sec = pair.second;
+            top_app = pair.first;
+        }
+    }
+
+    uint64_t total_mins = total_sec / 60;
+    std::wstring total_str = (total_mins > 0) ? (std::to_wstring(total_mins) + L"m " + std::to_wstring(total_sec % 60) + L"s")
+                                              : (std::to_wstring(total_sec) + L"s");
+
+    SetWindowTextW(lbl_metric1_val_, total_str.c_str());
+    SetWindowTextW(lbl_metric2_val_, (std::to_wstring(stats.size()) + L" apps").c_str());
+    SetWindowTextW(lbl_metric3_val_, top_app.c_str());
+
     if (stats.empty()) {
         SendMessageW(list_stats_, LB_ADDSTRING, 0, (LPARAM)L"Đang ghi nhận dữ liệu sử dụng thiết bị...|💻 MONITORING");
         return;
@@ -211,6 +338,11 @@ void MainWindow::add_app() {
 }
 
 void MainWindow::remove_app() {
+    if (config_.get_strict_mode()) {
+        MessageBoxW(hwnd_, L"Chế độ Tập Trung Cao Độ (Strict Protection) đang bật! Không thể tự ý gỡ ứng dụng.", L"Addiction K1ller Protection", MB_ICONWARNING | MB_OK);
+        return;
+    }
+
     int sel = SendMessageW(list_apps_, LB_GETCURSEL, 0, 0);
     if (sel == LB_ERR) return;
 
@@ -249,11 +381,12 @@ void MainWindow::on_timer() {
     for (const auto& app : killed) {
         show_toast(L"Addiction K1ller - Đã Tự Đóng App", L"Đã tự động đóng " + app + L" để giữ sự tập trung!");
     }
-    tracker_.tick();
-    if (current_tab_ == 1) {
+    tracker_.tick(config_.get_anti_double_counting());
+    if (current_tab_ == 0) {
         refresh_stats();
     }
 }
+
 
 void MainWindow::draw_custom_button(LPDRAWITEMSTRUCT lpDraw) {
     HDC hdc = lpDraw->hDC;
@@ -266,11 +399,15 @@ void MainWindow::draw_custom_button(LPDRAWITEMSTRUCT lpDraw) {
     if (lpDraw->CtlID == ID_BTN_TAB0) {
         BOOL isActive = (current_tab_ == 0);
         bgColor = isActive ? RGB(56, 189, 248) : RGB(30, 41, 59);
-        textColor = isActive ? RGB(15, 23, 42) : RGB(148, 163, 184);
+        textColor = isActive ? RGB(15, 23, 42) : RGB(248, 250, 252);
     } else if (lpDraw->CtlID == ID_BTN_TAB1) {
         BOOL isActive = (current_tab_ == 1);
         bgColor = isActive ? RGB(56, 189, 248) : RGB(30, 41, 59);
-        textColor = isActive ? RGB(15, 23, 42) : RGB(148, 163, 184);
+        textColor = isActive ? RGB(15, 23, 42) : RGB(248, 250, 252);
+    } else if (lpDraw->CtlID == ID_BTN_TAB2) {
+        BOOL isActive = (current_tab_ == 2);
+        bgColor = isActive ? RGB(56, 189, 248) : RGB(30, 41, 59);
+        textColor = isActive ? RGB(15, 23, 42) : RGB(248, 250, 252);
     } else if (lpDraw->CtlID == ID_BTN_BROWSE) {
         bgColor = RGB(51, 65, 85);         // Secondary Dark #334155
         textColor = RGB(248, 250, 252);    // White #f8fafc
@@ -296,7 +433,7 @@ void MainWindow::draw_custom_button(LPDRAWITEMSTRUCT lpDraw) {
 
     wchar_t caption[128] = {0};
     GetWindowTextW(lpDraw->hwndItem, caption, sizeof(caption) / sizeof(wchar_t));
-    DrawTextW(hdc, caption, -1, &rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    DrawTextW(hdc, caption, -1, &rect, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 
     SelectObject(hdc, oldBrush);
     SelectObject(hdc, oldPen);
@@ -369,7 +506,7 @@ LRESULT CALLBACK MainWindow::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         case WM_MEASUREITEM: {
             LPMEASUREITEMSTRUCT lpMeasure = (LPMEASUREITEMSTRUCT)lParam;
             if (lpMeasure->CtlID == ID_LIST_APPS || lpMeasure->CtlID == ID_LIST_STATS) {
-                lpMeasure->itemHeight = 40;
+                lpMeasure->itemHeight = 38;
             }
             return TRUE;
         }
@@ -386,8 +523,21 @@ LRESULT CALLBACK MainWindow::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         }
         case WM_CTLCOLORSTATIC: {
             HDC hdcStatic = (HDC)wParam;
+            HWND hCtl = (HWND)lParam;
             SetBkMode(hdcStatic, TRANSPARENT);
-            SetTextColor(hdcStatic, RGB(248, 250, 252));
+
+            if (hCtl == g_app_window->lbl_metric1_val_ ||
+                hCtl == g_app_window->lbl_metric2_val_ ||
+                hCtl == g_app_window->lbl_metric3_val_) {
+                SetTextColor(hdcStatic, RGB(56, 189, 248)); // Cyan accent for metric values
+            } else if (hCtl == g_app_window->lbl_autostart_desc_ ||
+                       hCtl == g_app_window->lbl_toast_desc_ ||
+                       hCtl == g_app_window->lbl_strict_desc_ ||
+                       hCtl == g_app_window->lbl_antidouble_desc_) {
+                SetTextColor(hdcStatic, RGB(148, 163, 184)); // Muted gray description text
+            } else {
+                SetTextColor(hdcStatic, RGB(248, 250, 252));
+            }
             return (INT_PTR)g_app_window->hBgBrush_;
         }
         case WM_CTLCOLOREDIT: {
@@ -401,13 +551,19 @@ LRESULT CALLBACK MainWindow::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             if (id == ID_BTN_TAB0) {
                 g_app_window->current_tab_ = 0;
                 g_app_window->update_layout_visibility();
+                g_app_window->refresh_stats();
             } else if (id == ID_BTN_TAB1) {
                 g_app_window->current_tab_ = 1;
                 g_app_window->update_layout_visibility();
-                g_app_window->refresh_stats();
+            } else if (id == ID_BTN_TAB2) {
+                g_app_window->current_tab_ = 2;
+                g_app_window->update_layout_visibility();
             } else if (id == ID_BTN_ADD) g_app_window->add_app();
             else if (id == ID_BTN_REMOVE) g_app_window->remove_app();
             else if (id == ID_BTN_BROWSE) g_app_window->browse_exe();
+            else if (id == ID_CHK_AUTOSTART || id == ID_CHK_TOAST || id == ID_CHK_STRICT || id == ID_CHK_ANTIDOUBLE) {
+                g_app_window->save_settings_from_ui();
+            }
             break;
         }
         case WM_TIMER:
