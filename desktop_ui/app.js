@@ -1,6 +1,6 @@
 // ADDICTION K1LLER DESKTOP - Frontend Application Logic & C++ IPC Bridge
-let usageChart = null;
 let currentLang = 'vi';
+let currentStats = {};
 
 const translations = {
   vi: {
@@ -69,11 +69,45 @@ const translations = {
   }
 };
 
+// ID Element Mapper: Maps Translation Keys directly to valid HTML element IDs
+const elementMap = {
+  appTitle: 'txt-app-title',
+  appSubtitle: 'txt-app-subtitle',
+  tabAnalytics: 'tab-btn-analytics',
+  tabBlocker: 'tab-btn-blocker',
+  tabSettings: 'tab-btn-settings',
+  metric1Title: 'lbl-metric1-title',
+  metric2Title: 'lbl-metric2-title',
+  metric3Title: 'lbl-metric3-title',
+  chartTitle: 'lbl-chart-title',
+  tableTitle: 'lbl-table-title',
+  thAppName: 'th-app-name',
+  thAppTime: 'th-app-time',
+  thAppType: 'th-app-type',
+  blockerTitle: 'lbl-blocker-title',
+  blockerDesc: 'lbl-blocker-desc',
+  thBlockName: 'th-block-name',
+  thBlockAction: 'th-block-action',
+  thBlockRemove: 'th-block-remove',
+  btnBrowse: 'btn-browse',
+  btnAddApp: 'btn-add-app',
+  settingsTitle: 'lbl-settings-title',
+  settingsDesc: 'lbl-settings-desc',
+  autostartTitle: 'lbl-autostart-title',
+  autostartSub: 'lbl-autostart-sub',
+  toastTitle: 'lbl-toast-title',
+  toastSub: 'lbl-toast-sub',
+  strictTitle: 'lbl-strict-title',
+  strictSub: 'lbl-strict-sub',
+  antidoubleTitle: 'lbl-antidouble-title',
+  antidoubleSub: 'lbl-antidouble-sub'
+};
+
 document.addEventListener('DOMContentLoaded', () => {
   setupTabs();
   setupThemeAndLang();
   setupIPCListeners();
-  initChart();
+  renderNativeChart([], []);
   notifyCPPReady();
 });
 
@@ -89,6 +123,10 @@ function setupTabs() {
       const target = btn.getAttribute('data-tab');
       const targetEl = document.getElementById(`tab-${target}`);
       if (targetEl) targetEl.classList.add('active');
+
+      if (target === 'analytics') {
+        updateStatsUI(currentStats);
+      }
     });
   });
 }
@@ -102,7 +140,7 @@ function setupThemeAndLang() {
     const theme = e.target.value;
     document.body.setAttribute('data-theme', theme);
     sendToCPP({ action: 'set_theme', value: theme });
-    updateChartTheme();
+    updateStatsUI(currentStats);
   });
 
   langSelect.addEventListener('change', (e) => {
@@ -136,56 +174,85 @@ function setupThemeAndLang() {
   });
 }
 
-// Apply Language Texts with Multi-ID Fallback Parsing
+// Safe Language Text Application
 function applyLanguage(lang) {
   const t = translations[lang] || translations.vi;
   Object.keys(t).forEach(key => {
-    const kebab = key.replace(/[A-Z]/g, l => '-' + l.toLowerCase());
-    const el = document.getElementById(key) ||
-               document.getElementById(kebab) ||
-               document.getElementById(`lbl-${kebab}`) ||
-               document.getElementById(`txt-${kebab}`) ||
-               document.getElementById(`th-${kebab}`) ||
-               document.getElementById(`tab-btn-${kebab}`);
-    if (el) el.innerText = t[key];
-  });
-}
-
-// Initialize Canvas Chart
-function initChart() {
-  const canvas = document.getElementById('usage-chart');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  usageChart = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: [],
-      datasets: [{
-        label: 'Thời gian (phút)',
-        data: [],
-        backgroundColor: '#38bdf8',
-        borderRadius: 6
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false }
-      },
-      scales: {
-        x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
-        y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
-      }
+    const targetId = elementMap[key];
+    if (targetId) {
+      const el = document.getElementById(targetId);
+      if (el) el.innerText = t[key];
     }
   });
 }
 
-function updateChartTheme() {
-  if (!usageChart) return;
-  const computedAccent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#38bdf8';
-  usageChart.data.datasets[0].backgroundColor = computedAccent;
-  usageChart.update();
+// Standalone Native HTML5 Canvas Bar Chart Renderer (100% Offline & Reliable)
+function renderNativeChart(labels, dataValues) {
+  const canvas = document.getElementById('usage-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  
+  const width = canvas.parentElement.clientWidth || 600;
+  const height = 220;
+  canvas.width = width * 2;
+  canvas.height = height * 2;
+  canvas.style.width = width + 'px';
+  canvas.style.height = height + 'px';
+
+  ctx.scale(2, 2);
+  ctx.clearRect(0, 0, width, height);
+
+  if (!labels || labels.length === 0) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Đang ghi nhận dữ liệu thống kê ứng dụng...', width / 2, height / 2);
+    return;
+  }
+
+  const paddingTop = 25;
+  const paddingBottom = 35;
+  const paddingLeft = 30;
+  const paddingRight = 30;
+
+  const chartW = width - paddingLeft - paddingRight;
+  const chartH = height - paddingTop - paddingBottom;
+
+  const maxVal = Math.max(...dataValues, 1);
+  const barCount = labels.length;
+  const gap = 16;
+  const barW = Math.max(20, (chartW - (barCount - 1) * gap) / barCount);
+
+  const accentColor = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#38bdf8';
+
+  labels.forEach((label, i) => {
+    const val = dataValues[i] || 0;
+    const barH = Math.max(4, (val / maxVal) * chartH);
+    const x = paddingLeft + i * (barW + gap);
+    const y = height - paddingBottom - barH;
+
+    // Rounded Top Bar
+    ctx.fillStyle = accentColor;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, barW, barH, [6, 6, 0, 0]);
+    } else {
+      ctx.rect(x, y, barW, barH);
+    }
+    ctx.fill();
+
+    // Value label above bar
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${val}m`, x + barW / 2, y - 6);
+
+    // X-Axis label
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px sans-serif';
+    let shortLabel = label.length > 14 ? label.substring(0, 12) + '..' : label;
+    ctx.fillText(shortLabel, x + barW / 2, height - 12);
+  });
 }
 
 // IPC Communication with Native C++
@@ -227,11 +294,15 @@ function setupIPCListeners() {
           document.getElementById('cfg-antidouble').checked = !!data.settings.antidouble;
         }
         if (data.blocked_apps) updateBlockedAppsUI(data.blocked_apps);
-        if (data.stats) updateStatsUI(data.stats);
+        if (data.stats) {
+          currentStats = data.stats;
+          updateStatsUI(data.stats);
+        }
       } else if (data.type === 'update_blocked_apps') {
         updateBlockedAppsUI(data.blocked_apps);
       } else if (data.type === 'update_stats') {
-        updateStatsUI(data.stats);
+        currentStats = data.stats || {};
+        updateStatsUI(currentStats);
       } else if (data.type === 'set_input_path') {
         document.getElementById('app-input').value = data.path;
       }
@@ -263,6 +334,7 @@ function removeApp(exe_name) {
 
 // Update UI with Stats & Chart Data
 function updateStatsUI(stats) {
+  stats = stats || {};
   let totalSec = 0;
   let appCount = Object.keys(stats).length;
   let topApp = '--';
@@ -314,11 +386,9 @@ function updateStatsUI(stats) {
     }
   }
 
-  // Update Chart (Top 5 Apps)
-  if (usageChart) {
-    const top5 = sorted.slice(0, 5);
-    usageChart.data.labels = top5.map(item => item[0]);
-    usageChart.data.datasets[0].data = top5.map(item => (item[1] / 60).toFixed(1));
-    usageChart.update();
-  }
+  // Render Native Offline Bar Chart (Top 5 Apps)
+  const top5 = sorted.slice(0, 5);
+  const labels = top5.map(item => item[0]);
+  const mins = top5.map(item => Math.max(1, Math.round(item[1] / 60)));
+  renderNativeChart(labels, mins);
 }
