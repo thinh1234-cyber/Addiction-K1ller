@@ -87,7 +87,8 @@ function setupTabs() {
 
       btn.classList.add('active');
       const target = btn.getAttribute('data-tab');
-      document.getElementById(`tab-${target}`).classList.add('active');
+      const targetEl = document.getElementById(`tab-${target}`);
+      if (targetEl) targetEl.classList.add('active');
     });
   });
 }
@@ -126,24 +127,35 @@ function setupThemeAndLang() {
 
   // Settings Checkboxes
   ['autostart', 'toast', 'strict', 'antidouble'].forEach(key => {
-    document.getElementById(`cfg-${key}`).addEventListener('change', (e) => {
-      sendToCPP({ action: 'set_config', key: key, value: e.target.checked });
-    });
+    const chk = document.getElementById(`cfg-${key}`);
+    if (chk) {
+      chk.addEventListener('change', (e) => {
+        sendToCPP({ action: 'set_config', key: key, value: e.target.checked });
+      });
+    }
   });
 }
 
-// Apply Language Texts
+// Apply Language Texts with Multi-ID Fallback Parsing
 function applyLanguage(lang) {
   const t = translations[lang] || translations.vi;
-  Object.keys(t).forEach(id => {
-    const el = document.getElementById(id) || document.getElementById(id.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`));
-    if (el) el.innerText = t[id];
+  Object.keys(t).forEach(key => {
+    const kebab = key.replace(/[A-Z]/g, l => '-' + l.toLowerCase());
+    const el = document.getElementById(key) ||
+               document.getElementById(kebab) ||
+               document.getElementById(`lbl-${kebab}`) ||
+               document.getElementById(`txt-${kebab}`) ||
+               document.getElementById(`th-${kebab}`) ||
+               document.getElementById(`tab-btn-${kebab}`);
+    if (el) el.innerText = t[key];
   });
 }
 
 // Initialize Canvas Chart
 function initChart() {
-  const ctx = document.getElementById('usage-chart').getContext('2d');
+  const canvas = document.getElementById('usage-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
   usageChart = new Chart(ctx, {
     type: 'bar',
     data: {
@@ -192,7 +204,10 @@ function notifyCPPReady() {
 function setupIPCListeners() {
   if (window.chrome && window.chrome.webview) {
     window.chrome.webview.addEventListener('message', event => {
-      const data = event.data;
+      let data = event.data;
+      if (typeof data === 'string') {
+        try { data = JSON.parse(data); } catch(e) {}
+      }
       if (!data) return;
 
       if (data.type === 'init') {
@@ -227,6 +242,7 @@ function setupIPCListeners() {
 // Update UI with Blocked Apps List
 function updateBlockedAppsUI(apps) {
   const tbody = document.getElementById('blocked-apps-table-body');
+  if (!tbody) return;
   if (!apps || apps.length === 0) {
     tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Chưa có phần mềm nào trong danh sách chặn.</td></tr>`;
     return;
@@ -265,31 +281,37 @@ function updateStatsUI(stats) {
   const totalMins = Math.floor(totalSec / 60);
   const totalStr = totalMins > 0 ? `${totalMins}m ${totalSec % 60}s` : `${totalSec}s`;
 
-  document.getElementById('metric-total-time').innerText = totalStr;
-  document.getElementById('metric-app-count').innerText = `${appCount} apps`;
-  document.getElementById('metric-top-app').innerText = topApp;
+  const elTotalTime = document.getElementById('metric-total-time');
+  const elAppCount = document.getElementById('metric-app-count');
+  const elTopApp = document.getElementById('metric-top-app');
+
+  if (elTotalTime) elTotalTime.innerText = totalStr;
+  if (elAppCount) elAppCount.innerText = `${appCount} apps`;
+  if (elTopApp) elTopApp.innerText = topApp;
 
   // Render Table
   const tbody = document.getElementById('app-usage-table-body');
-  if (sorted.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Đang ghi nhận dữ liệu sử dụng...</td></tr>`;
-  } else {
-    tbody.innerHTML = sorted.map(([app, sec]) => {
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      const duration = m > 0 ? `${m}m ${s}s` : `${s}s`;
-      const isWeb = app.includes('Chrome') || app.includes('Browser');
-      const badgeClass = isWeb ? 'web' : 'device';
-      const badgeLabel = isWeb ? '🌐 WEB BROWSING' : '💻 DEVICE APP';
+  if (tbody) {
+    if (sorted.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Đang ghi nhận dữ liệu sử dụng...</td></tr>`;
+    } else {
+      tbody.innerHTML = sorted.map(([app, sec]) => {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        const duration = m > 0 ? `${m}m ${s}s` : `${s}s`;
+        const isWeb = app.includes('chrome.exe') || app.includes('Chrome') || app.includes('Browser');
+        const badgeClass = isWeb ? 'web' : 'device';
+        const badgeLabel = isWeb ? '🌐 WEB BROWSING (CHROME.EXE)' : '💻 DEVICE APP';
 
-      return `
-        <tr>
-          <td><strong>${app}</strong></td>
-          <td>${duration}</td>
-          <td><span class="tag-badge ${badgeClass}">${badgeLabel}</span></td>
-        </tr>
-      `;
-    }).join('');
+        return `
+          <tr>
+            <td><strong>${app}</strong></td>
+            <td>${duration}</td>
+            <td><span class="tag-badge ${badgeClass}">${badgeLabel}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
   }
 
   // Update Chart (Top 5 Apps)
