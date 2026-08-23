@@ -1,6 +1,6 @@
 @echo off
 echo ==========================================================
-echo   Compiling Addiction K1ller Native C++ App & Launcher
+echo   Compiling Addiction K1ller Native C++ WebView2 & Launcher
 echo ==========================================================
 
 if not exist bin mkdir bin
@@ -9,13 +9,15 @@ echo.
 echo [1/2] Compiling Core Engine: desktop_cpp/bin/AddictionK1llerCore.exe ...
 g++ -O2 -std=c++17 -Wall -municode ^
     -finput-charset=UTF-8 -fexec-charset=UTF-8 ^
+    -Iwebview2_sdk/build/native/include ^
     src/main.cpp ^
     src/config.cpp ^
     src/process_killer.cpp ^
     src/device_tracker.cpp ^
     src/gui.cpp ^
+    webview2_sdk/build/native/x64/WebView2Loader.dll.lib ^
     -o bin/"AddictionK1llerCore.exe" ^
-    -luser32 -lshell32 -lpsapi -lcomdlg32 -lws2_32 -lgdi32 -lgdiplus -lcomctl32 -mwindows
+    -luser32 -lshell32 -lpsapi -lcomdlg32 -lws2_32 -lgdi32 -lgdiplus -lole32 -lshlwapi -luuid -lcomctl32 -mwindows
 
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Failed to compile Core Engine!

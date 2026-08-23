@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Addiction K1ller Desktop Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body data-theme="dark">
+  <div class="dashboard-container">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand">
+        <span class="logo-icon">🛡️</span>
+        <div class="brand-text">
+          <h1 id="txt-app-title">Addiction K1ller Desktop</h1>
+          <p id="txt-app-subtitle">Hệ thống Quản Lý Tập Trung & Chặn Phần Mềm Native</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <select id="theme-select" title="Chọn Theme UI">
+            <option value="dark">Dark Slate</option>
+            <option value="cappuccino">Cappuccino Coffee</option>
+            <option value="pink">Sakura Pink</option>
+            <option value="cyberpunk">Cyberpunk Neon</option>
+            <option value="dracula">Dracula Purple</option>
+            <option value="one-dark-pro">One Dark Pro</option>
+            <option value="monokai">Monokai Pro</option>
+          </select>
+
+          <select id="lang-select" title="Select Language">
+            <option value="vi">🇻🇳 Tiếng Việt</option>
+            <option value="en">🇬🇧 English</option>
+          </select>
+        </div>
+
+        <span class="badge">V2.1.0</span>
+        <span class="status-pill active" id="txt-status-pill">🟢 Protection: ACTIVE</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="analytics" id="tab-btn-analytics">📊 Thống Kê Sử Dụng</button>
+      <button class="tab-btn" data-tab="blocker" id="tab-btn-blocker">🚫 Quản Lý Chặn App</button>
+      <button class="tab-btn" data-tab="settings" id="tab-btn-settings">⚙️ Cài Đặt Desktop</button>
+    </nav>
+
+    <!-- TAB 1: Analytics -->
+    <main id="tab-analytics" class="tab-content active">
+      <section class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-icon">⏱️</div>
+          <div class="metric-info">
+            <span class="metric-title" id="lbl-metric1-title">Tổng thời gian thiết bị</span>
+            <span id="metric-total-time" class="metric-value">0s</span>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-icon">💻</div>
+          <div class="metric-info">
+            <span class="metric-title" id="lbl-metric2-title">Số App đã mở hôm nay</span>
+            <span id="metric-app-count" class="metric-value">0 apps</span>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-icon">🏆</div>
+          <div class="metric-info">
+            <span class="metric-title" id="lbl-metric3-title">Phần mềm hoạt động nhiều nhất</span>
+            <span id="metric-top-app" class="metric-value">--</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Usage Chart Card -->
+      <section class="chart-card">
+        <div class="card-header">
+          <h3 id="lbl-chart-title">📈 Top 5 Phần Mềm Sử Dụng Nhiều Nhất Hôm Nay</h3>
+        </div>
+        <div class="chart-wrapper" style="position: relative; height: 220px;">
+          <canvas id="usage-chart"></canvas>
+        </div>
+      </section>
+
+      <!-- App Usage Ranking Table -->
+      <section class="domain-table-card" style="margin-top: 20px;">
+        <h3 id="lbl-table-title">📋 Danh Sách Chi Tiết Thời Gian Theo Ứng Dụng</h3>
+        <div class="table-wrapper">
+          <table class="domain-table">
+            <thead>
+              <tr>
+                <th id="th-app-name">Tên Phần Mềm / Trình Duyệt</th>
+                <th id="th-app-time">Thời Gian Sử Dụng</th>
+                <th id="th-app-type">Phân Loại Device</th>
+              </tr>
+            </thead>
+            <tbody id="app-usage-table-body">
+              <tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Đang ghi nhận dữ liệu sử dụng...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: App Blocker -->
+    <main id="tab-blocker" class="tab-content">
+      <section class="config-card">
+        <h3 id="lbl-blocker-title">🚫 Quản Lý Danh Sách Phần Mềm Bị Chặn</h3>
+        <p class="section-desc" id="lbl-blocker-desc">Nhập tên file <code>.exe</code> hoặc chọn đường dẫn file phần mềm bạn muốn Tự Động Đóng & Phát Cảnh Báo ngay lập tức.</p>
+
+        <div class="custom-block-form">
+          <input type="text" id="app-input" placeholder="Ví dụ: game.exe, facebook.exe...">
+          <button id="btn-browse" class="filter-btn" style="padding: 10px 16px;">📁 Browse .EXE</button>
+          <button id="btn-add-app" class="btn-primary-inline">➕ Thêm Chặn App</button>
+        </div>
+
+        <div class="domain-table-card" style="margin-top: 16px;">
+          <table class="domain-table">
+            <thead>
+              <tr>
+                <th id="th-block-name">Tên File Khởi Chạy (.EXE)</th>
+                <th id="th-block-action">Trạng Thái Xử Lý</th>
+                <th id="th-block-remove">Thao Tác</th>
+              </tr>
+            </thead>
+            <tbody id="blocked-apps-table-body">
+              <tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Chưa có phần mềm nào trong danh sách chặn.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 3: Desktop Settings -->
+    <main id="tab-settings" class="tab-content">
+      <section class="config-card">
+        <h3 id="lbl-settings-title">⚙️ Cài Đặt Hệ Thống Ứng Dụng Desktop</h3>
+        <p class="section-desc" id="lbl-settings-desc">Cấu hình tính năng bảo vệ độc quyền cho phiên bản Addiction K1ller Native Desktop.</p>
+
+        <div class="config-list">
+          <div class="config-item">
+            <div class="item-meta">
+              <span class="tag" style="background:#38bdf8;">🚀</span>
+              <div>
+                <strong id="lbl-autostart-title">Khởi động cùng Windows (Auto-start on Windows boot)</strong>
+                <p id="lbl-autostart-sub">Tự động chạy ngầm hệ thống khi máy tính vừa khởi động để bảo vệ liên tục.</p>
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-autostart">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="config-item">
+            <div class="item-meta">
+              <span class="tag" style="background:#f59e0b;">🔔</span>
+              <div>
+                <strong id="lbl-toast-title">Hiển thị Thông Báo Khay Hệ Thống (Tray Toast Alerts)</strong>
+                <p id="lbl-toast-sub">Phát thông báo Balloon Alert góc màn hình khi một ứng dụng bị tự động ngắt.</p>
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-toast">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="config-item">
+            <div class="item-meta">
+              <span class="tag" style="background:#f43f5e;">🔒</span>
+              <div>
+                <strong id="lbl-strict-title">Chế Độ Tập Trung Cao Độ (Strict Protection Mode)</strong>
+                <p id="lbl-strict-sub">Khóa quyền gỡ bỏ ứng dụng khỏi danh sách chặn để chống tự phá rào.</p>
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-strict">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="config-item">
+            <div class="item-meta">
+              <span class="tag" style="background:#34d399;">🌐</span>
+              <div>
+                <strong id="lbl-antidouble-title">Nhóm Trình Duyệt Chống X2 Time (Anti-Double-Counting)</strong>
+                <p id="lbl-antidouble-sub">Tự động nhóm Chrome, Edge, Brave thành nhóm Chrome để tránh nhân đôi thời gian lướt web.</p>
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-antidouble">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -8,4 +8,6 @@ build/
 dist/
 *.spec
 desktop_cpp/bin/
+desktop_cpp/webview2_sdk/
 Addiction K1ller.exe
+

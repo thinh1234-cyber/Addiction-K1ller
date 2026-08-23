@@ -1,4 +1,5 @@
 #include <windows.h>
+#include <objbase.h>
 #include "config.hpp"
 #include "process_killer.hpp"
 #include "device_tracker.hpp"
@@ -20,6 +21,7 @@ void enable_high_dpi() {
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLine, int nCmdShow) {
     enable_high_dpi();
+    CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
 
     ConfigManager config;
     ProcessKiller killer(config);
@@ -27,9 +29,12 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
 
     MainWindow window(config, killer, tracker);
     if (!window.init(hInstance, nCmdShow)) {
-        MessageBoxW(NULL, L"Không thể khởi tạo Cửa Sổ Native Addiction K1ller!", L"Lỗi", MB_ICONERROR);
+        MessageBoxW(NULL, L"Không thể khởi tạo Cửa Sổ Native Addiction K1ller WebView2!", L"Lỗi", MB_ICONERROR);
+        CoUninitialize();
         return 1;
     }
 
-    return window.run();
+    int ret = window.run();
+    CoUninitialize();
+    return ret;
 }
