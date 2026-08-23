@@ -34,6 +34,12 @@ public:
     bool get_anti_double_counting() const { return anti_double_counting_; }
     void set_anti_double_counting(bool enable);
 
+    int get_theme() const { return theme_; }
+    void set_theme(int theme);
+
+    int get_lang() const { return lang_; }
+    void set_lang(int lang);
+
 private:
     std::wstring config_path_;
     std::vector<std::wstring> blocked_apps_;
@@ -42,6 +48,8 @@ private:
     bool toast_alerts_;
     bool strict_mode_;
     bool anti_double_counting_;
+    int theme_; // 0: Dark Slate, 1: Cappuccino Coffee, 2: Sakura Pink, 3: Cyberpunk Neon
+    int lang_;  // 0: Tiếng Việt, 1: English
 
     std::wstring to_lower(std::wstring str) const;
     void ensure_directory_exists(const std::wstring& path);

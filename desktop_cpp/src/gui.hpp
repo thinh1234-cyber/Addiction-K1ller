@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <shellapi.h>
 #include <commctrl.h>
+#include <gdiplus.h>
 #include <string>
 #include <vector>
 #include "config.hpp"
@@ -30,6 +31,18 @@
 #define ID_CHK_STRICT       2012
 #define ID_CHK_ANTIDOUBLE   2013
 
+#define ID_CMB_THEME        2020
+#define ID_CMB_LANG         2021
+
+struct ThemeColors {
+    COLORREF bg;
+    COLORREF card;
+    COLORREF primary;
+    COLORREF text;
+    COLORREF muted;
+    COLORREF danger;
+};
+
 class MainWindow {
 public:
     MainWindow(ConfigManager& config, ProcessKiller& killer, DeviceTracker& tracker);
@@ -48,6 +61,9 @@ private:
     DeviceTracker& tracker_;
 
     HWND hwnd_;
+    HWND lbl_header_title_;
+    HWND lbl_status_pill_;
+
     HWND btn_tab0_;
     HWND btn_tab1_;
     HWND btn_tab2_;
@@ -72,6 +88,11 @@ private:
 
     // Tab 2 Controls (Settings)
     HWND lbl_cfg_header_;
+    HWND lbl_theme_label_;
+    HWND cmb_theme_;
+    HWND lbl_lang_label_;
+    HWND cmb_lang_;
+
     HWND chk_autostart_;
     HWND lbl_autostart_desc_;
     HWND chk_toast_;
@@ -82,6 +103,9 @@ private:
     HWND lbl_antidouble_desc_;
 
     NOTIFYICONDATAW nid_;
+    ULONG_PTR gdiplusToken_;
+    HICON hTrayIcon_;
+
     HFONT hFontMain_;
     HFONT hFontTitle_;
     HFONT hFontBadge_;
@@ -93,9 +117,12 @@ private:
     HBRUSH hEditBrush_;
 
     int current_tab_; // 0: Stats, 1: App Blocker, 2: Desktop Settings
+    ThemeColors theme_colors_;
 
     void setup_controls(HWND hwnd);
     void setup_tray_icon(HWND hwnd);
+    void update_theme_colors();
+    void update_language_texts();
     void update_layout_visibility();
     void refresh_app_list();
     void refresh_stats();

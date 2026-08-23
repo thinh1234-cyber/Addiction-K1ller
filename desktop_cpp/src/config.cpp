@@ -3,7 +3,7 @@
 #include <cwctype>
 
 ConfigManager::ConfigManager()
-    : autostart_(false), toast_alerts_(true), strict_mode_(false), anti_double_counting_(true) {
+    : autostart_(false), toast_alerts_(true), strict_mode_(false), anti_double_counting_(true), theme_(0), lang_(0) {
     wchar_t appdata[MAX_PATH];
     if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, appdata))) {
         std::wstring dir = std::wstring(appdata) + L"\\AddictionK1ller";
@@ -78,6 +78,8 @@ void ConfigManager::load() {
                 else if (key == L"toast_alerts") toast_alerts_ = (val == L"1");
                 else if (key == L"strict_mode") strict_mode_ = (val == L"1");
                 else if (key == L"anti_double_counting") anti_double_counting_ = (val == L"1");
+                else if (key == L"theme") theme_ = std::stoi(val);
+                else if (key == L"lang") lang_ = std::stoi(val);
             }
         } else {
             blocked_apps_.push_back(to_lower(line));
@@ -99,6 +101,8 @@ void ConfigManager::save() {
     file << L"toast_alerts=" << (toast_alerts_ ? L"1" : L"0") << L"\n";
     file << L"strict_mode=" << (strict_mode_ ? L"1" : L"0") << L"\n";
     file << L"anti_double_counting=" << (anti_double_counting_ ? L"1" : L"0") << L"\n";
+    file << L"theme=" << theme_ << L"\n";
+    file << L"lang=" << lang_ << L"\n";
 }
 
 void ConfigManager::set_autostart(bool enable) {
@@ -119,6 +123,16 @@ void ConfigManager::set_strict_mode(bool enable) {
 
 void ConfigManager::set_anti_double_counting(bool enable) {
     anti_double_counting_ = enable;
+    save();
+}
+
+void ConfigManager::set_theme(int theme) {
+    theme_ = theme;
+    save();
+}
+
+void ConfigManager::set_lang(int lang) {
+    lang_ = lang;
     save();
 }
 

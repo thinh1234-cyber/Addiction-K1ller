@@ -15,7 +15,7 @@ g++ -O2 -std=c++17 -Wall -municode ^
     src/device_tracker.cpp ^
     src/gui.cpp ^
     -o bin/"AddictionK1llerCore.exe" ^
-    -luser32 -lshell32 -lpsapi -lcomdlg32 -lws2_32 -lgdi32 -lcomctl32 -mwindows
+    -luser32 -lshell32 -lpsapi -lcomdlg32 -lws2_32 -lgdi32 -lgdiplus -lcomctl32 -mwindows
 
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Failed to compile Core Engine!
