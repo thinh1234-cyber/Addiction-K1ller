@@ -4,6 +4,11 @@ let currentStats = {};
 let weekOffset = 0; // 0 = current week, -1 = last week
 let currentRange = 'today'; // 'today' or 'week'
 
+// Chart Hit-Testing State for Interactive Hover Tooltips
+let weeklyHitPoints = [];
+let barHitBoxes = [];
+let donutHitSlices = [];
+
 const translations = {
   vi: {
     appTitle: 'Addiction K1ller',
@@ -133,6 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupThemeAndLang();
   setupWeekNavigation();
   setupIPCListeners();
+  setupChartHoverTooltips();
   updateStatsUI(currentStats);
   notifyCPPReady();
 });
@@ -282,10 +288,10 @@ function applyLanguage(lang) {
 }
 
 // -----------------------------------------------------------------------------
-// STANDALONE NATIVE CANVAS CHARTS (Offline, 0ms, HiDPI)
+// STANDALONE NATIVE CANVAS CHARTS WITH HIT-TESTING
 // -----------------------------------------------------------------------------
 
-// 1. Weekly Usage Trend Line Chart (7 Days: T2 .. CN)
+// 1. Weekly Line Chart
 function renderWeeklyLineChart(dailyData) {
   const canvas = document.getElementById('weekly-chart');
   if (!canvas) return;
@@ -301,8 +307,8 @@ function renderWeeklyLineChart(dailyData) {
   ctx.scale(2, 2);
   ctx.clearRect(0, 0, width, height);
 
-  const days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  const values = dailyData && dailyData.length === 7 ? dailyData : [275, 662, 744, 615, 293, 604, 263]; // Sample minutes
+  const days = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
+  const values = dailyData && dailyData.length === 7 ? dailyData : [120, 240, 310, 180, 90, 220, 15];
 
   const paddingTop = 30;
   const paddingBottom = 30;
@@ -311,48 +317,47 @@ function renderWeeklyLineChart(dailyData) {
 
   const chartW = width - paddingLeft - paddingRight;
   const chartH = height - paddingTop - paddingBottom;
-  const maxVal = Math.max(...values, 100);
+  const maxVal = Math.max(...values, 60);
 
-  const points = values.map((val, i) => {
+  weeklyHitPoints = values.map((val, i) => {
     const x = paddingLeft + (i / (days.length - 1)) * chartW;
     const y = height - paddingBottom - (val / maxVal) * chartH;
-    return { x, y, val };
+    return { x, y, day: days[i], val };
   });
 
   const accentColor = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#38bdf8';
 
-  // Draw Smooth Gradient Area Under Line
+  // Area Fill
   const grad = ctx.createLinearGradient(0, paddingTop, 0, height - paddingBottom);
   grad.addColorStop(0, accentColor + '40');
   grad.addColorStop(1, accentColor + '00');
 
   ctx.beginPath();
-  ctx.moveTo(points[0].x, height - paddingBottom);
-  points.forEach(p => ctx.lineTo(p.x, p.y));
-  ctx.lineTo(points[points.length - 1].x, height - paddingBottom);
+  ctx.moveTo(weeklyHitPoints[0].x, height - paddingBottom);
+  weeklyHitPoints.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(weeklyHitPoints[weeklyHitPoints.length - 1].x, height - paddingBottom);
   ctx.closePath();
   ctx.fillStyle = grad;
   ctx.fill();
 
-  // Draw Trend Line
+  // Line Stroke
   ctx.beginPath();
-  ctx.moveTo(points[0].x, points[0].y);
-  points.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.moveTo(weeklyHitPoints[0].x, weeklyHitPoints[0].y);
+  weeklyHitPoints.forEach(p => ctx.lineTo(p.x, p.y));
   ctx.strokeStyle = accentColor;
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  // Draw Line Markers & Time Labels
-  points.forEach((p, i) => {
+  // Nodes & Labels
+  weeklyHitPoints.forEach((p, i) => {
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
     ctx.strokeStyle = accentColor;
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Value Text Above Marker
     const h = Math.floor(p.val / 60);
     const m = p.val % 60;
     const timeStr = h > 0 ? `${h}h${m}m` : `${m}m`;
@@ -362,10 +367,9 @@ function renderWeeklyLineChart(dailyData) {
     ctx.textAlign = 'center';
     ctx.fillText(timeStr, p.x, p.y - 10);
 
-    // Day Label Below
     ctx.fillStyle = '#94a3b8';
     ctx.font = '11px sans-serif';
-    ctx.fillText(days[i], p.x, height - 10);
+    ctx.fillText(['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i], p.x, height - 10);
   });
 }
 
@@ -384,6 +388,8 @@ function renderNativeBarChart(labels, dataValues) {
 
   ctx.scale(2, 2);
   ctx.clearRect(0, 0, width, height);
+
+  barHitBoxes = [];
 
   if (!labels || labels.length === 0) {
     ctx.fillStyle = '#94a3b8';
@@ -414,6 +420,8 @@ function renderNativeBarChart(labels, dataValues) {
     const x = paddingLeft + i * (barW + gap);
     const y = height - paddingBottom - barH;
 
+    barHitBoxes.push({ x, y, w: barW, h: barH, label, val });
+
     ctx.fillStyle = colors[i % colors.length];
     ctx.beginPath();
     if (ctx.roundRect) {
@@ -423,13 +431,11 @@ function renderNativeBarChart(labels, dataValues) {
     }
     ctx.fill();
 
-    // Value label
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`${val}m`, x + barW / 2, y - 6);
 
-    // X Label
     ctx.fillStyle = '#94a3b8';
     ctx.font = '10px sans-serif';
     let shortLabel = label.length > 10 ? label.substring(0, 8) + '..' : label;
@@ -437,7 +443,7 @@ function renderNativeBarChart(labels, dataValues) {
   });
 }
 
-// 3. Doughnut Chart with Total Minutes Center Badge
+// 3. Doughnut Chart
 function renderDonutChart(totalMinutes, sortedPairs) {
   const canvas = document.getElementById('donut-chart');
   if (!canvas) return;
@@ -452,6 +458,8 @@ function renderDonutChart(totalMinutes, sortedPairs) {
 
   ctx.scale(2, 2);
   ctx.clearRect(0, 0, width, height);
+
+  donutHitSlices = [];
 
   const cx = width / 2;
   const cy = height / 2;
@@ -479,69 +487,123 @@ function renderDonutChart(totalMinutes, sortedPairs) {
   sortedPairs.forEach(([app, sec], i) => {
     const mins = Math.max(1, Math.round(sec / 60));
     const sliceAngle = (mins / Math.max(1, totalMinutes)) * Math.PI * 2;
+    const endAngle = startAngle + sliceAngle;
+    const pct = Math.round((sec / (totalMinutes * 60 || 1)) * 100);
+
+    donutHitSlices.push({
+      cx, cy, innerR, outerR, startAngle, endAngle, app, mins, pct
+    });
 
     ctx.beginPath();
-    ctx.arc(cx, cy, outerR, startAngle, startAngle + sliceAngle);
-    ctx.arc(cx, cy, innerR, startAngle + sliceAngle, startAngle, true);
+    ctx.arc(cx, cy, outerR, startAngle, endAngle);
+    ctx.arc(cx, cy, innerR, endAngle, startAngle, true);
     ctx.fillStyle = colors[i % colors.length];
     ctx.fill();
 
-    startAngle += sliceAngle;
+    startAngle = endAngle;
   });
 
-  // Center Text Badge
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 15px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(`${totalMinutes} phút`, cx, cy + 5);
 }
 
-// 4. 24-Hour Activity Heatmap Chart (Tab 2)
-function renderHeatmapChart() {
-  const canvas = document.getElementById('heatmap-chart');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
+// -----------------------------------------------------------------------------
+// INTERACTIVE HOVER TOOLTIP HANDLERS
+// -----------------------------------------------------------------------------
+function setupChartHoverTooltips() {
+  const tooltip = document.getElementById('chart-tooltip');
 
-  const width = canvas.parentElement.clientWidth || 600;
-  const height = 180;
-  canvas.width = width * 2;
-  canvas.height = height * 2;
-  canvas.style.width = width + 'px';
-  canvas.style.height = height + 'px';
+  function showTooltip(x, y, html) {
+    if (!tooltip) return;
+    tooltip.innerHTML = html;
+    tooltip.style.display = 'block';
+    tooltip.style.left = (x + 12) + 'px';
+    tooltip.style.top = (y - 12) + 'px';
+  }
 
-  ctx.scale(2, 2);
-  ctx.clearRect(0, 0, width, height);
+  function hideTooltip() {
+    if (tooltip) tooltip.style.display = 'none';
+  }
 
-  const hours = Array.from({ length: 24 }, (_, i) => `${i}h`);
-  const values = [2, 0, 0, 0, 0, 0, 10, 35, 50, 42, 58, 60, 25, 45, 55, 62, 40, 30, 20, 48, 52, 30, 15, 5];
+  // 1. Weekly Line Chart Hover
+  const weeklyCanvas = document.getElementById('weekly-chart');
+  if (weeklyCanvas) {
+    weeklyCanvas.addEventListener('mousemove', (e) => {
+      const rect = weeklyCanvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
 
-  const paddingTop = 20;
-  const paddingBottom = 30;
-  const paddingLeft = 15;
-  const paddingRight = 15;
+      let hit = weeklyHitPoints.find(p => {
+        const dx = mouseX - p.x;
+        const dy = mouseY - p.y;
+        return (dx * dx + dy * dy) <= 150; // 12px radius
+      });
 
-  const chartW = width - paddingLeft - paddingRight;
-  const chartH = height - paddingTop - paddingBottom;
-  const maxVal = Math.max(...values, 1);
+      if (hit) {
+        const h = Math.floor(hit.val / 60);
+        const m = hit.val % 60;
+        const durationStr = h > 0 ? `${h}h ${m}m` : `${m}m`;
+        showTooltip(e.clientX, e.clientY, `📅 <strong>${hit.day}</strong><br>⏱️ Thời gian: <strong>${durationStr}</strong>`);
+      } else {
+        hideTooltip();
+      }
+    });
 
-  const barW = Math.max(6, chartW / 24 - 4);
-  const accentColor = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#38bdf8';
+    weeklyCanvas.addEventListener('mouseleave', hideTooltip);
+  }
 
-  values.forEach((val, i) => {
-    const barH = (val / maxVal) * chartH;
-    const x = paddingLeft + i * (barW + 4);
-    const y = height - paddingBottom - barH;
+  // 2. Top 5 Bar Chart Hover
+  const barCanvas = document.getElementById('usage-chart');
+  if (barCanvas) {
+    barCanvas.addEventListener('mousemove', (e) => {
+      const rect = barCanvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
 
-    ctx.fillStyle = accentColor;
-    ctx.fillRect(x, y, barW, barH);
+      let hit = barHitBoxes.find(b => mouseX >= b.x && mouseX <= b.x + b.w && mouseY >= b.y && mouseY <= b.y + b.h);
 
-    if (i % 3 === 0) {
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '10px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(hours[i], x + barW / 2, height - 10);
-    }
-  });
+      if (hit) {
+        showTooltip(e.clientX, e.clientY, `💻 <strong>${hit.label}</strong><br>⏱️ Sử dụng: <strong>${hit.val} phút</strong>`);
+      } else {
+        hideTooltip();
+      }
+    });
+
+    barCanvas.addEventListener('mouseleave', hideTooltip);
+  }
+
+  // 3. Donut Chart Hover
+  const donutCanvas = document.getElementById('donut-chart');
+  if (donutCanvas) {
+    donutCanvas.addEventListener('mousemove', (e) => {
+      const rect = donutCanvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      let hit = donutHitSlices.find(s => {
+        const dx = mouseX - s.cx;
+        const dy = mouseY - s.cy;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < s.innerR || dist > s.outerR) return false;
+
+        let angle = Math.atan2(dy, dx);
+        let start = s.startAngle;
+        let end = s.endAngle;
+
+        return angle >= start && angle <= end;
+      });
+
+      if (hit) {
+        showTooltip(e.clientX, e.clientY, `🌐 <strong>${hit.app}</strong><br>⏱️ ${hit.mins} phút (<strong>${hit.pct}%</strong> tổng thời gian)`);
+      } else {
+        hideTooltip();
+      }
+    });
+
+    donutCanvas.addEventListener('mouseleave', hideTooltip);
+  }
 }
 
 // IPC Communication with Native C++
@@ -688,5 +750,4 @@ function updateStatsUI(stats) {
   renderWeeklyLineChart([120, 240, 310, 180, 90, 220, Math.max(1, totalMins)]);
   renderNativeBarChart(labels, mins);
   renderDonutChart(totalMins, sorted);
-  renderHeatmapChart();
 }

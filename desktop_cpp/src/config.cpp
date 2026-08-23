@@ -1,6 +1,7 @@
 #include "config.hpp"
 #include <iostream>
 #include <cwctype>
+#include <algorithm>
 
 ConfigManager::ConfigManager()
     : autostart_(false), toast_alerts_(true), strict_mode_(false), anti_double_counting_(true), theme_(0), lang_(0) {
@@ -82,7 +83,14 @@ void ConfigManager::load() {
                 else if (key == L"lang") lang_ = std::stoi(val);
             }
         } else {
-            blocked_apps_.push_back(to_lower(line));
+            std::wstring app = to_lower(line);
+            // Extract filename if a path was saved
+            size_t pos = app.find_last_of(L"\\/");
+            if (pos != std::wstring::npos) app = app.substr(pos + 1);
+            if (app.find(L".exe") == std::wstring::npos) app += L".exe";
+            if (std::find(blocked_apps_.begin(), blocked_apps_.end(), app) == blocked_apps_.end()) {
+                blocked_apps_.push_back(app);
+            }
         }
     }
 }
@@ -138,7 +146,21 @@ void ConfigManager::set_lang(int lang) {
 
 void ConfigManager::add_blocked_app(const std::wstring& exe_name) {
     std::wstring clean = to_lower(exe_name);
+    clean.erase(0, clean.find_first_not_of(L" \t\r\n"));
+    clean.erase(clean.find_last_not_of(L" \t\r\n") + 1);
     if (clean.empty()) return;
+
+    // Extract filename basename if full path was provided
+    size_t pos = clean.find_last_of(L"\\/");
+    if (pos != std::wstring::npos) {
+        clean = clean.substr(pos + 1);
+    }
+
+    // Append .exe extension if omitted by user
+    if (clean.find(L".exe") == std::wstring::npos) {
+        clean += L".exe";
+    }
+
     if (std::find(blocked_apps_.begin(), blocked_apps_.end(), clean) == blocked_apps_.end()) {
         blocked_apps_.push_back(clean);
         save();
@@ -147,6 +169,10 @@ void ConfigManager::add_blocked_app(const std::wstring& exe_name) {
 
 void ConfigManager::remove_blocked_app(const std::wstring& exe_name) {
     std::wstring clean = to_lower(exe_name);
+    size_t pos = clean.find_last_of(L"\\/");
+    if (pos != std::wstring::npos) clean = clean.substr(pos + 1);
+    if (clean.find(L".exe") == std::wstring::npos) clean += L".exe";
+
     auto it = std::remove(blocked_apps_.begin(), blocked_apps_.end(), clean);
     if (it != blocked_apps_.end()) {
         blocked_apps_.erase(it, blocked_apps_.end());
@@ -156,5 +182,20 @@ void ConfigManager::remove_blocked_app(const std::wstring& exe_name) {
 
 bool ConfigManager::is_blocked(const std::wstring& exe_name) const {
     std::wstring clean = to_lower(exe_name);
-    return std::find(blocked_apps_.begin(), blocked_apps_.end(), clean) != blocked_apps_.end();
+    size_t pos = clean.find_last_of(L"\\/");
+    if (pos != std::wstring::npos) clean = clean.substr(pos + 1);
+
+    for (const auto& app : blocked_apps_) {
+        std::wstring app_clean = app;
+        size_t p = app_clean.find_last_of(L"\\/");
+        if (p != std::wstring::npos) app_clean = app_clean.substr(p + 1);
+
+        if (clean == app_clean) return true;
+        // Also check if entry matches without .exe
+        if (clean.find(L".exe") != std::wstring::npos) {
+            std::wstring no_exe = clean.substr(0, clean.length() - 4);
+            if (no_exe == app_clean) return true;
+        }
+    }
+    return false;
 }
