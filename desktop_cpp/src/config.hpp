@@ -14,19 +14,19 @@ public:
     void load();
     void save();
 
-    void add_blocked_app(const std::string& exe_name);
-    void remove_blocked_app(const std::string& exe_name);
-    bool is_blocked(const std::string& exe_name) const;
+    void add_blocked_app(const std::wstring& exe_name);
+    void remove_blocked_app(const std::wstring& exe_name);
+    bool is_blocked(const std::wstring& exe_name) const;
 
-    const std::vector<std::string>& get_blocked_apps() const { return blocked_apps_; }
-    std::string get_config_path() const { return config_path_; }
+    const std::vector<std::wstring>& get_blocked_apps() const { return blocked_apps_; }
+    std::wstring get_config_path() const { return config_path_; }
 
 private:
-    std::string config_path_;
-    std::vector<std::string> blocked_apps_;
+    std::wstring config_path_;
+    std::vector<std::wstring> blocked_apps_;
 
-    std::string to_lower(std::string str) const;
-    void ensure_directory_exists(const std::string& path);
+    std::wstring to_lower(std::wstring str) const;
+    void ensure_directory_exists(const std::wstring& path);
 };
 
 #endif // CONFIG_HPP

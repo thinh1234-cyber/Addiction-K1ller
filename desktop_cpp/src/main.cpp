@@ -4,14 +4,14 @@
 #include "device_tracker.hpp"
 #include "gui.hpp"
 
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
+int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLine, int nCmdShow) {
     ConfigManager config;
     ProcessKiller killer(config);
     DeviceTracker tracker;
 
     MainWindow window(config, killer, tracker);
     if (!window.init(hInstance, nCmdShow)) {
-        MessageBoxA(NULL, "Failed to initialize Addiction K1ller Native Window!", "Error", MB_ICONERROR);
+        MessageBoxW(NULL, L"Không thể khởi tạo Cửa Sổ Native Addiction K1ller!", L"Lỗi", MB_ICONERROR);
         return 1;
     }
 

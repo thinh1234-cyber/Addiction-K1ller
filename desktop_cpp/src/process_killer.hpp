@@ -10,12 +10,11 @@
 class ProcessKiller {
 public:
     explicit ProcessKiller(ConfigManager& config);
-    std::vector<std::string> scan_and_kill();
+    std::vector<std::wstring> scan_and_kill();
 
 private:
     ConfigManager& config_;
-    void show_popup_notification(const std::string& exe_name);
-    std::string to_lower(std::string str) const;
+    std::wstring to_lower(std::wstring str) const;
 };
 
 #endif // PROCESS_KILLER_HPP

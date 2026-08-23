@@ -7,7 +7,8 @@ if not exist bin mkdir bin
 
 echo.
 echo [1/2] Compiling Core Engine: desktop_cpp/bin/AddictionK1llerCore.exe ...
-g++ -O2 -std=c++17 -Wall ^
+g++ -O2 -std=c++17 -Wall -municode ^
+    -finput-charset=UTF-8 -fexec-charset=UTF-8 ^
     src/main.cpp ^
     src/config.cpp ^
     src/process_killer.cpp ^
@@ -23,10 +24,11 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo.
 echo [2/2] Compiling Launcher: Addiction K1ller.exe ...
-g++ -O2 -std=c++17 -Wall ^
+g++ -O2 -std=c++17 -Wall -municode ^
+    -finput-charset=UTF-8 -fexec-charset=UTF-8 ^
     ../launcher/launcher.cpp ^
     -o "../Addiction K1ller.exe" ^
-    -luser32 -lshell32 -mwindows
+    -luser32 -mwindows
 
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Failed to compile Launcher!
