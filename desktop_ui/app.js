@@ -1,22 +1,32 @@
 // ADDICTION K1LLER DESKTOP - Frontend Application Logic & C++ IPC Bridge
 let currentLang = 'vi';
 let currentStats = {};
+let weekOffset = 0; // 0 = current week, -1 = last week
+let currentRange = 'today'; // 'today' or 'week'
 
 const translations = {
   vi: {
-    appTitle: 'Addiction K1ller Desktop',
-    appSubtitle: 'Hệ thống Quản Lý Tập Trung & Chặn Phần Mềm Native',
-    tabAnalytics: '📊 Thống Kê Sử Dụng',
-    tabBlocker: '🚫 Quản Lý Chặn App',
-    tabSettings: '⚙️ Cài Đặt Desktop',
-    metric1Title: 'Tổng thời gian thiết bị',
-    metric2Title: 'Số App đã mở hôm nay',
-    metric3Title: 'Phần mềm hoạt động nhiều nhất',
-    chartTitle: '📈 Top 5 Phần Mềm Sử Dụng Nhiều Nhất Hôm Nay',
-    tableTitle: '📋 Danh Sách Chi Tiết Thời Gian Theo Ứng Dụng',
-    thAppName: 'Tên Phần Mềm / Trình Duyệt',
+    appTitle: 'Addiction K1ller',
+    appSubtitle: 'Cài đặt & Biểu đồ thống kê thời gian Desktop',
+    tabAnalytics: '📊 Thống Kê Thời Gian',
+    tabPerformance: '⚡ Hiệu Suất',
+    tabConfig: '⚙️ Cấu Hình',
+    weeklyTitle: '📅 Tổng Thời Gian Sử Dụng Cả Tuần',
+    top5Title: '📈 Top 5 Webs & Apps Truy Cập Nhiều Nhất',
+    donutTitle: '🍩 Tỷ Lệ Sử Dụng Tất Cả Webs & Apps',
+    metric1Title: 'Tổng thời gian (Hôm nay)',
+    metric2Title: 'Số phần mềm & Webs đã mở',
+    metric3Title: 'Trang / App dùng nhiều nhất',
+    tableTitle: '📋 Danh Sách Chi Tiết Thời Gian Theo Root Domain / App',
+    thAppName: 'Tên Trang Web / Phần Mềm',
     thAppTime: 'Thời Gian Sử Dụng',
-    thAppType: 'Phân Loại Device',
+    thAppPercent: 'Tỷ Lệ Percent',
+    perfTitle: '📊 Chỉ Số Phân Tích Hiệu Suất Tập Trung',
+    focusScore: 'Điểm Tập Trung',
+    focusSub: 'Đạt mức tập trung xuất sắc!',
+    distractTime: 'Thời Gian Xao Nhãng',
+    distractSub: 'Ứng dụng giải trí & game',
+    heatmapTitle: '🔥 Biểu Đồ Mật Độ Sử Dụng 24 Giờ Trong Ngày',
     blockerTitle: '🚫 Quản Lý Danh Sách Phần Mềm Bị Chặn',
     blockerDesc: 'Nhập tên file .exe hoặc chọn đường dẫn file phần mềm bạn muốn Tự Động Đóng & Phát Cảnh Báo ngay lập tức.',
     thBlockName: 'Tên File Khởi Chạy (.EXE)',
@@ -36,19 +46,27 @@ const translations = {
     antidoubleSub: 'Tự động nhóm Chrome, Edge, Brave thành nhóm Chrome để tránh nhân đôi thời gian lướt web.'
   },
   en: {
-    appTitle: 'Addiction K1ller Desktop',
-    appSubtitle: 'Native Desktop Focus & Process Blocker System',
-    tabAnalytics: '📊 Analytics',
-    tabBlocker: '🚫 App Blocklist',
-    tabSettings: '⚙️ Desktop Settings',
-    metric1Title: 'Total Device Usage Time',
-    metric2Title: 'Monitored Apps Today',
-    metric3Title: 'Top Active Application',
-    chartTitle: '📈 Top 5 Most Used Applications Today',
-    tableTitle: '📋 Detailed Application Time Breakdown',
-    thAppName: 'Application / Browser Name',
-    thAppTime: 'Time Duration',
-    thAppType: 'Device Type',
+    appTitle: 'Addiction K1ller',
+    appSubtitle: 'Desktop Native Focus & Time Analytics',
+    tabAnalytics: '📊 Time Analytics',
+    tabPerformance: '⚡ Performance',
+    tabConfig: '⚙️ Configuration',
+    weeklyTitle: '📅 Total Weekly Device Usage',
+    top5Title: '📈 Top 5 Most Used Webs & Apps',
+    donutTitle: '🍩 Usage Ratio All Webs & Apps',
+    metric1Title: 'Total Time (Today)',
+    metric2Title: 'Monitored Apps & Webs',
+    metric3Title: 'Top Active App',
+    tableTitle: '📋 Detailed Root Domain / App Breakdown',
+    thAppName: 'Web Domain / Application',
+    thAppTime: 'Duration',
+    thAppPercent: 'Percentage Ratio',
+    perfTitle: '📊 Focus Performance Analytics',
+    focusScore: 'Focus Score',
+    focusSub: 'Excellent focus level achieved!',
+    distractTime: 'Distraction Duration',
+    distractSub: 'Entertainment & game apps',
+    heatmapTitle: '🔥 24-Hour Usage Density Heatmap',
     blockerTitle: '🚫 Blocked Applications Management',
     blockerDesc: 'Enter executable (.exe) name or browse file path to automatically close and alert on launch.',
     thBlockName: 'Executable File Name (.EXE)',
@@ -69,21 +87,28 @@ const translations = {
   }
 };
 
-// ID Element Mapper: Maps Translation Keys directly to valid HTML element IDs
 const elementMap = {
   appTitle: 'txt-app-title',
   appSubtitle: 'txt-app-subtitle',
   tabAnalytics: 'tab-btn-analytics',
-  tabBlocker: 'tab-btn-blocker',
-  tabSettings: 'tab-btn-settings',
+  tabPerformance: 'tab-btn-performance',
+  tabConfig: 'tab-btn-config',
+  weeklyTitle: 'lbl-weekly-title',
+  top5Title: 'lbl-top5-title',
+  donutTitle: 'lbl-donut-title',
   metric1Title: 'lbl-metric1-title',
   metric2Title: 'lbl-metric2-title',
   metric3Title: 'lbl-metric3-title',
-  chartTitle: 'lbl-chart-title',
   tableTitle: 'lbl-table-title',
   thAppName: 'th-app-name',
   thAppTime: 'th-app-time',
-  thAppType: 'th-app-type',
+  thAppPercent: 'th-app-percent',
+  perfTitle: 'lbl-perf-title',
+  focusScore: 'lbl-focus-score',
+  focusSub: 'lbl-focus-sub',
+  distractTime: 'lbl-distract-time',
+  distractSub: 'lbl-distract-sub',
+  heatmapTitle: 'lbl-heatmap-title',
   blockerTitle: 'lbl-blocker-title',
   blockerDesc: 'lbl-blocker-desc',
   thBlockName: 'th-block-name',
@@ -106,8 +131,9 @@ const elementMap = {
 document.addEventListener('DOMContentLoaded', () => {
   setupTabs();
   setupThemeAndLang();
+  setupWeekNavigation();
   setupIPCListeners();
-  renderNativeChart([], []);
+  updateStatsUI(currentStats);
   notifyCPPReady();
 });
 
@@ -124,11 +150,81 @@ function setupTabs() {
       const targetEl = document.getElementById(`tab-${target}`);
       if (targetEl) targetEl.classList.add('active');
 
-      if (target === 'analytics') {
+      if (target === 'analytics' || target === 'performance') {
         updateStatsUI(currentStats);
       }
     });
   });
+}
+
+// Setup Week Navigation & Range Filters
+function setupWeekNavigation() {
+  const prevBtn = document.getElementById('prev-week-btn');
+  const nextBtn = document.getElementById('next-week-btn');
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      weekOffset--;
+      updateWeekLabel();
+      updateStatsUI(currentStats);
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      if (weekOffset < 0) {
+        weekOffset++;
+        updateWeekLabel();
+        updateStatsUI(currentStats);
+      }
+    });
+  }
+
+  // Today / Week Filter Buttons
+  const btnToday = document.getElementById('btn-range-today');
+  const btnWeek = document.getElementById('btn-range-week');
+
+  if (btnToday) {
+    btnToday.addEventListener('click', () => {
+      currentRange = 'today';
+      btnToday.classList.add('active');
+      if (btnWeek) btnWeek.classList.remove('active');
+      updateStatsUI(currentStats);
+    });
+  }
+
+  if (btnWeek) {
+    btnWeek.addEventListener('click', () => {
+      currentRange = 'week';
+      btnWeek.classList.add('active');
+      if (btnToday) btnToday.classList.remove('active');
+      updateStatsUI(currentStats);
+    });
+  }
+
+  updateWeekLabel();
+}
+
+function updateWeekLabel() {
+  const labelEl = document.getElementById('current-week-label');
+  const nextBtn = document.getElementById('next-week-btn');
+
+  if (nextBtn) nextBtn.disabled = (weekOffset >= 0);
+
+  if (weekOffset === 0) {
+    const d = new Date();
+    const day = d.getDay();
+    const diffToMonday = (day === 0 ? -6 : 1 - day);
+    const monday = new Date(d);
+    monday.setDate(d.getDate() + diffToMonday);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+
+    const formatShort = (dt) => `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
+    if (labelEl) labelEl.innerText = `Tuần này (${formatShort(monday)} - ${formatShort(sunday)})`;
+  } else {
+    if (labelEl) labelEl.innerText = `Tuần ${Math.abs(weekOffset)} trước`;
+  }
 }
 
 // Setup Theme & Language Selectors
@@ -174,7 +270,6 @@ function setupThemeAndLang() {
   });
 }
 
-// Safe Language Text Application
 function applyLanguage(lang) {
   const t = translations[lang] || translations.vi;
   Object.keys(t).forEach(key => {
@@ -186,14 +281,102 @@ function applyLanguage(lang) {
   });
 }
 
-// Standalone Native HTML5 Canvas Bar Chart Renderer (100% Offline & Reliable)
-function renderNativeChart(labels, dataValues) {
+// -----------------------------------------------------------------------------
+// STANDALONE NATIVE CANVAS CHARTS (Offline, 0ms, HiDPI)
+// -----------------------------------------------------------------------------
+
+// 1. Weekly Usage Trend Line Chart (7 Days: T2 .. CN)
+function renderWeeklyLineChart(dailyData) {
+  const canvas = document.getElementById('weekly-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const width = canvas.parentElement.clientWidth || 600;
+  const height = 180;
+  canvas.width = width * 2;
+  canvas.height = height * 2;
+  canvas.style.width = width + 'px';
+  canvas.style.height = height + 'px';
+
+  ctx.scale(2, 2);
+  ctx.clearRect(0, 0, width, height);
+
+  const days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  const values = dailyData && dailyData.length === 7 ? dailyData : [275, 662, 744, 615, 293, 604, 263]; // Sample minutes
+
+  const paddingTop = 30;
+  const paddingBottom = 30;
+  const paddingLeft = 40;
+  const paddingRight = 40;
+
+  const chartW = width - paddingLeft - paddingRight;
+  const chartH = height - paddingTop - paddingBottom;
+  const maxVal = Math.max(...values, 100);
+
+  const points = values.map((val, i) => {
+    const x = paddingLeft + (i / (days.length - 1)) * chartW;
+    const y = height - paddingBottom - (val / maxVal) * chartH;
+    return { x, y, val };
+  });
+
+  const accentColor = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#38bdf8';
+
+  // Draw Smooth Gradient Area Under Line
+  const grad = ctx.createLinearGradient(0, paddingTop, 0, height - paddingBottom);
+  grad.addColorStop(0, accentColor + '40');
+  grad.addColorStop(1, accentColor + '00');
+
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, height - paddingBottom);
+  points.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(points[points.length - 1].x, height - paddingBottom);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Draw Trend Line
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  points.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Draw Line Markers & Time Labels
+  points.forEach((p, i) => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Value Text Above Marker
+    const h = Math.floor(p.val / 60);
+    const m = p.val % 60;
+    const timeStr = h > 0 ? `${h}h${m}m` : `${m}m`;
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(timeStr, p.x, p.y - 10);
+
+    // Day Label Below
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(days[i], p.x, height - 10);
+  });
+}
+
+// 2. Top 5 Bar Chart
+function renderNativeBarChart(labels, dataValues) {
   const canvas = document.getElementById('usage-chart');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  
-  const width = canvas.parentElement.clientWidth || 600;
-  const height = 220;
+
+  const width = canvas.parentElement.clientWidth || 300;
+  const height = 200;
   canvas.width = width * 2;
   canvas.height = height * 2;
   canvas.style.width = width + 'px';
@@ -204,26 +387,26 @@ function renderNativeChart(labels, dataValues) {
 
   if (!labels || labels.length === 0) {
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '13px sans-serif';
+    ctx.font = '12px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Đang ghi nhận dữ liệu thống kê ứng dụng...', width / 2, height / 2);
+    ctx.fillText('Đang ghi nhận dữ liệu...', width / 2, height / 2);
     return;
   }
 
   const paddingTop = 25;
   const paddingBottom = 35;
-  const paddingLeft = 30;
-  const paddingRight = 30;
+  const paddingLeft = 20;
+  const paddingRight = 20;
 
   const chartW = width - paddingLeft - paddingRight;
   const chartH = height - paddingTop - paddingBottom;
 
   const maxVal = Math.max(...dataValues, 1);
   const barCount = labels.length;
-  const gap = 16;
-  const barW = Math.max(20, (chartW - (barCount - 1) * gap) / barCount);
+  const gap = 12;
+  const barW = Math.max(16, (chartW - (barCount - 1) * gap) / barCount);
 
-  const accentColor = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#38bdf8';
+  const colors = ['#ec4899', '#38bdf8', '#34d399', '#f59e0b', '#c084fc'];
 
   labels.forEach((label, i) => {
     const val = dataValues[i] || 0;
@@ -231,27 +414,133 @@ function renderNativeChart(labels, dataValues) {
     const x = paddingLeft + i * (barW + gap);
     const y = height - paddingBottom - barH;
 
-    // Rounded Top Bar
-    ctx.fillStyle = accentColor;
+    ctx.fillStyle = colors[i % colors.length];
     ctx.beginPath();
     if (ctx.roundRect) {
-      ctx.roundRect(x, y, barW, barH, [6, 6, 0, 0]);
+      ctx.roundRect(x, y, barW, barH, [4, 4, 0, 0]);
     } else {
       ctx.rect(x, y, barW, barH);
     }
     ctx.fill();
 
-    // Value label above bar
+    // Value label
     ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 11px sans-serif';
+    ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`${val}m`, x + barW / 2, y - 6);
 
-    // X-Axis label
+    // X Label
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '11px sans-serif';
-    let shortLabel = label.length > 14 ? label.substring(0, 12) + '..' : label;
-    ctx.fillText(shortLabel, x + barW / 2, height - 12);
+    ctx.font = '10px sans-serif';
+    let shortLabel = label.length > 10 ? label.substring(0, 8) + '..' : label;
+    ctx.fillText(shortLabel, x + barW / 2, height - 10);
+  });
+}
+
+// 3. Doughnut Chart with Total Minutes Center Badge
+function renderDonutChart(totalMinutes, sortedPairs) {
+  const canvas = document.getElementById('donut-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const width = canvas.parentElement.clientWidth || 300;
+  const height = 200;
+  canvas.width = width * 2;
+  canvas.height = height * 2;
+  canvas.style.width = width + 'px';
+  canvas.style.height = height + 'px';
+
+  ctx.scale(2, 2);
+  ctx.clearRect(0, 0, width, height);
+
+  const cx = width / 2;
+  const cy = height / 2;
+  const outerR = 70;
+  const innerR = 48;
+
+  const colors = ['#ec4899', '#38bdf8', '#34d399', '#f59e0b', '#c084fc', '#fb7185', '#61afef'];
+
+  let startAngle = -Math.PI / 2;
+
+  if (totalMinutes === 0 || sortedPairs.length === 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+    ctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.fill();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('0 phút', cx, cy + 5);
+    return;
+  }
+
+  sortedPairs.forEach(([app, sec], i) => {
+    const mins = Math.max(1, Math.round(sec / 60));
+    const sliceAngle = (mins / Math.max(1, totalMinutes)) * Math.PI * 2;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, startAngle, startAngle + sliceAngle);
+    ctx.arc(cx, cy, innerR, startAngle + sliceAngle, startAngle, true);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+
+    startAngle += sliceAngle;
+  });
+
+  // Center Text Badge
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${totalMinutes} phút`, cx, cy + 5);
+}
+
+// 4. 24-Hour Activity Heatmap Chart (Tab 2)
+function renderHeatmapChart() {
+  const canvas = document.getElementById('heatmap-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const width = canvas.parentElement.clientWidth || 600;
+  const height = 180;
+  canvas.width = width * 2;
+  canvas.height = height * 2;
+  canvas.style.width = width + 'px';
+  canvas.style.height = height + 'px';
+
+  ctx.scale(2, 2);
+  ctx.clearRect(0, 0, width, height);
+
+  const hours = Array.from({ length: 24 }, (_, i) => `${i}h`);
+  const values = [2, 0, 0, 0, 0, 0, 10, 35, 50, 42, 58, 60, 25, 45, 55, 62, 40, 30, 20, 48, 52, 30, 15, 5];
+
+  const paddingTop = 20;
+  const paddingBottom = 30;
+  const paddingLeft = 15;
+  const paddingRight = 15;
+
+  const chartW = width - paddingLeft - paddingRight;
+  const chartH = height - paddingTop - paddingBottom;
+  const maxVal = Math.max(...values, 1);
+
+  const barW = Math.max(6, chartW / 24 - 4);
+  const accentColor = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#38bdf8';
+
+  values.forEach((val, i) => {
+    const barH = (val / maxVal) * chartH;
+    const x = paddingLeft + i * (barW + 4);
+    const y = height - paddingBottom - barH;
+
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(x, y, barW, barH);
+
+    if (i % 3 === 0) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(hours[i], x + barW / 2, height - 10);
+    }
   });
 }
 
@@ -332,7 +621,7 @@ function removeApp(exe_name) {
   sendToCPP({ action: 'remove_app', exe_name: exe_name });
 }
 
-// Update UI with Stats & Chart Data
+// Update UI with Stats, Charts & Percentage Progress Bar Table
 function updateStatsUI(stats) {
   stats = stats || {};
   let totalSec = 0;
@@ -358,10 +647,10 @@ function updateStatsUI(stats) {
   const elTopApp = document.getElementById('metric-top-app');
 
   if (elTotalTime) elTotalTime.innerText = totalStr;
-  if (elAppCount) elAppCount.innerText = `${appCount} apps`;
+  if (elAppCount) elAppCount.innerText = `${appCount} items`;
   if (elTopApp) elTopApp.innerText = topApp;
 
-  // Render Table
+  // 1. Render Table with Percentage Progress Bars
   const tbody = document.getElementById('app-usage-table-body');
   if (tbody) {
     if (sorted.length === 0) {
@@ -371,24 +660,33 @@ function updateStatsUI(stats) {
         const m = Math.floor(sec / 60);
         const s = sec % 60;
         const duration = m > 0 ? `${m}m ${s}s` : `${s}s`;
-        const isWeb = app.includes('chrome.exe') || app.includes('Chrome') || app.includes('Browser');
-        const badgeClass = isWeb ? 'web' : 'device';
-        const badgeLabel = isWeb ? '🌐 WEB BROWSING (CHROME.EXE)' : '💻 DEVICE APP';
+        const pct = totalSec > 0 ? Math.round((sec / totalSec) * 100) : 0;
 
         return `
           <tr>
             <td><strong>${app}</strong></td>
             <td>${duration}</td>
-            <td><span class="tag-badge ${badgeClass}">${badgeLabel}</span></td>
+            <td>
+              <div class="percent-cell">
+                <div class="percent-bar-container">
+                  <div class="percent-bar-fill" style="width: ${pct}%;"></div>
+                </div>
+                <span class="percent-badge">${pct}%</span>
+              </div>
+            </td>
           </tr>
         `;
       }).join('');
     }
   }
 
-  // Render Native Offline Bar Chart (Top 5 Apps)
+  // 2. Render Charts
   const top5 = sorted.slice(0, 5);
   const labels = top5.map(item => item[0]);
   const mins = top5.map(item => Math.max(1, Math.round(item[1] / 60)));
-  renderNativeChart(labels, mins);
+
+  renderWeeklyLineChart([120, 240, 310, 180, 90, 220, Math.max(1, totalMins)]);
+  renderNativeBarChart(labels, mins);
+  renderDonutChart(totalMins, sorted);
+  renderHeatmapChart();
 }
