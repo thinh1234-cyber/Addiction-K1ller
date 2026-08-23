@@ -187,19 +187,38 @@ void MainWindow::setup_webview() {
             this->webview_->add_WebMessageReceived(msg_handler, &token);
             msg_handler->Release();
 
-            // Navigate to desktop_ui/index.html
+            // Navigate to desktop_ui/index.html with canonical path resolution
             wchar_t exe_path[MAX_PATH];
             GetModuleFileNameW(NULL, exe_path, MAX_PATH);
             std::wstring dir = exe_path;
             size_t pos = dir.find_last_of(L"\\/");
             if (pos != std::wstring::npos) dir = dir.substr(0, pos);
 
-            std::wstring ui_path = dir + L"\\desktop_ui\\index.html";
-            if (GetFileAttributesW(ui_path.c_str()) == INVALID_FILE_ATTRIBUTES) {
-                ui_path = dir + L"\\..\\desktop_ui\\index.html";
+            std::wstring ui_dir = dir + L"\\desktop_ui";
+            if (GetFileAttributesW((ui_dir + L"\\index.html").c_str()) == INVALID_FILE_ATTRIBUTES) {
+                ui_dir = dir + L"\\..\\desktop_ui";
+                if (GetFileAttributesW((ui_dir + L"\\index.html").c_str()) == INVALID_FILE_ATTRIBUTES) {
+                    ui_dir = dir + L"\\..\\..\\desktop_ui";
+                }
             }
 
-            this->webview_->Navigate(ui_path.c_str());
+            wchar_t full_ui_dir[MAX_PATH];
+            GetFullPathNameW(ui_dir.c_str(), MAX_PATH, full_ui_dir, NULL);
+
+            ICoreWebView2_3* webview3 = nullptr;
+            if (SUCCEEDED(this->webview_->QueryInterface(IID_ICoreWebView2_3, (void**)&webview3)) && webview3) {
+                webview3->SetVirtualHostNameToFolderMapping(
+                    L"addictionk1ller.desktop",
+                    full_ui_dir,
+                    COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW
+                );
+                webview3->Release();
+                this->webview_->Navigate(L"https://addictionk1ller.desktop/index.html");
+            } else {
+                std::wstring file_url = L"file:///" + std::wstring(full_ui_dir) + L"\\index.html";
+                std::replace(file_url.begin(), file_url.end(), L'\\', L'/');
+                this->webview_->Navigate(file_url.c_str());
+            }
             return S_OK;
         });
 
@@ -423,9 +442,13 @@ LRESULT CALLBACK MainWindow::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         case WM_TRAYICON:
             if (lParam == WM_RBUTTONUP || lParam == WM_LBUTTONDBLCLK) {
                 HMENU hMenu = CreatePopupMenu();
-                AppendMenuW(hMenu, MF_STRING, ID_TRAY_RESTORE, L"🖥️ Mở Bảng Điều Khiển");
+                bool is_en = (g_app_window->config_.get_lang() == 1);
+                std::wstring open_txt = is_en ? L"Open" : L"Mở";
+                std::wstring exit_txt = is_en ? L"Exit" : L"Thoát";
+
+                AppendMenuW(hMenu, MF_STRING, ID_TRAY_RESTORE, open_txt.c_str());
                 AppendMenuW(hMenu, MF_SEPARATOR, 0, NULL);
-                AppendMenuW(hMenu, MF_STRING, ID_TRAY_EXIT, L"❌ Thoát App");
+                AppendMenuW(hMenu, MF_STRING, ID_TRAY_EXIT, exit_txt.c_str());
 
                 POINT pt;
                 GetCursorPos(&pt);

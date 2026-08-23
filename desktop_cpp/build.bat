@@ -4,6 +4,7 @@ echo   Compiling Addiction K1ller Native C++ WebView2 & Launcher
 echo ==========================================================
 
 if not exist bin mkdir bin
+if not exist bin\desktop_ui xcopy /E /I /Y ..\desktop_ui bin\desktop_ui >nul
 
 echo.
 echo [1/2] Compiling Core Engine: desktop_cpp/bin/AddictionK1llerCore.exe ...
