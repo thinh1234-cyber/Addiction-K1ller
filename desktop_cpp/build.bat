@@ -1,23 +1,41 @@
 @echo off
-echo ===================================================
-echo   Compiling Addiction K1ller Native C++ Desktop App
-echo ===================================================
+echo ==========================================================
+echo   Compiling Addiction K1ller Native C++ App & Launcher
+echo ==========================================================
 
 if not exist bin mkdir bin
 
+echo.
+echo [1/2] Compiling Core Engine: desktop_cpp/bin/AddictionK1llerCore.exe ...
 g++ -O2 -std=c++17 -Wall ^
     src/main.cpp ^
     src/config.cpp ^
     src/process_killer.cpp ^
     src/device_tracker.cpp ^
     src/gui.cpp ^
-    -o bin/"Addiction K1ller.exe" ^
-    -luser32 -lshell32 -lpsapi -lcomdlg32 -lws2_32 -lgdi32 -mwindows
+    -o bin/"AddictionK1llerCore.exe" ^
+    -luser32 -lshell32 -lpsapi -lcomdlg32 -lws2_32 -lgdi32 -lcomctl32 -mwindows
 
-if %ERRORLEVEL% EQU 0 (
-    echo.
-    echo [SUCCESS] Compiled successfully! Output: desktop_cpp/bin/Addiction K1ller.exe
-) else (
-    echo.
-    echo [ERROR] Compilation failed!
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] Failed to compile Core Engine!
+    exit /b %ERRORLEVEL%
 )
+
+echo.
+echo [2/2] Compiling Launcher: Addiction K1ller.exe ...
+g++ -O2 -std=c++17 -Wall ^
+    ../launcher/launcher.cpp ^
+    -o "../Addiction K1ller.exe" ^
+    -luser32 -lshell32 -mwindows
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] Failed to compile Launcher!
+    exit /b %ERRORLEVEL%
+)
+
+echo.
+echo ==========================================================
+echo [SUCCESS] Build Complete!
+echo Core Binary : desktop_cpp/bin/AddictionK1llerCore.exe
+echo Launcher EXE: Addiction K1ller.exe
+echo ==========================================================

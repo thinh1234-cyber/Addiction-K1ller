@@ -5,6 +5,7 @@
 #include <shellapi.h>
 #include <commctrl.h>
 #include <string>
+#include <vector>
 #include "config.hpp"
 #include "process_killer.hpp"
 #include "device_tracker.hpp"
@@ -19,6 +20,7 @@
 #define ID_EDIT_INPUT   2004
 #define ID_LIST_APPS    2005
 #define ID_LIST_STATS   2006
+#define ID_TAB_NAV      2007
 
 class MainWindow {
 public:
@@ -28,6 +30,8 @@ public:
     bool init(HINSTANCE hInstance, int nCmdShow);
     int run();
 
+    void show_toast(const std::string& title, const std::string& message);
+
     static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 private:
@@ -36,19 +40,39 @@ private:
     DeviceTracker& tracker_;
 
     HWND hwnd_;
+    HWND tab_nav_;
     HWND edit_input_;
     HWND list_apps_;
     HWND list_stats_;
+    HWND btn_add_;
+    HWND btn_browse_;
+    HWND btn_remove_;
+    HWND lbl_input_desc_;
+    HWND lbl_stats_desc_;
+
     NOTIFYICONDATAA nid_;
+    HFONT hFontMain_;
+    HFONT hFontTitle_;
+    HFONT hFontBadge_;
+
+    HBRUSH hBgBrush_;
+    HBRUSH hCardBrush_;
+    HBRUSH hEditBrush_;
+
+    int current_tab_; // 0: App Blocker, 1: Device Stats
 
     void setup_controls(HWND hwnd);
     void setup_tray_icon(HWND hwnd);
+    void update_layout_visibility();
     void refresh_app_list();
     void refresh_stats();
     void add_app();
     void remove_app();
     void browse_exe();
     void on_timer();
+
+    void draw_custom_button(LPDRAWITEMSTRUCT lpDraw);
+    void draw_custom_list_item(LPDRAWITEMSTRUCT lpDraw);
 };
 
 #endif // GUI_HPP
