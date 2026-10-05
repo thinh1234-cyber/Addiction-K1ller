@@ -369,6 +369,28 @@
             <!-- Dynamically populated custom domain tags -->
           </div>
 
+          <!-- Active Subdomains & Paths Whitelist (Exception List) -->
+          <div class="active-subdomain-section" style="margin-top:20px; padding-top:16px; border-top:1px dashed var(--card-border);">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+              <h4 id="i18n-active-subdomain-title" style="margin:0; font-size:14px; color:var(--text-main); display:flex; align-items:center; gap:8px;">
+                <span>✅ Ngoại Lệ Cho Phép (Subdomain & URL Path)</span>
+                <span class="badge" style="background:rgba(52,211,153,0.15); color:#34d399; font-size:11px; padding:2px 8px; border-radius:10px; border:1px solid rgba(52,211,153,0.3);">Whitelist</span>
+              </h4>
+            </div>
+            <p class="section-desc" id="i18n-active-subdomain-desc" style="font-size:12px; margin-bottom:12px;">
+              Nếu bạn đã chặn tên miền gốc (vd: <code>tiktok.com</code>), hãy thêm các Subdomain hoặc Đường dẫn URL làm việc vào đây (vd: <code>studio.tiktok.com</code> hoặc <code>tiktok.com/@kenh-cua-ban</code>) để được phép truy cập bình thường.
+            </p>
+
+            <div class="custom-block-form">
+              <input type="text" id="active-subdomain-input" placeholder="Ví dụ: studio.tiktok.com, tiktok.com/@kenh-cua-ban, facebook.com/messages...">
+              <button id="add-active-subdomain-btn" class="btn-primary-inline" style="background:#10b981; color:#fff;">Thêm Ngoại Lệ Cho Phép</button>
+            </div>
+
+            <div id="active-subdomain-list" class="custom-domain-tags">
+              <!-- Dynamically populated active subdomain tags -->
+            </div>
+          </div>
+
           <!-- NESTED SUB-SETTINGS CONTAINER (COMPACT BALANCED FLEX GRID) -->
           <div class="nested-sub-settings">
             <div class="sub-settings-grid">

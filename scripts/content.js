@@ -120,6 +120,59 @@
     return null;
   }
 
+  // Helper: Is current host/path in active exceptions whitelist (Subdomain & Path Exception list)?
+  function checkActiveSubdomain(host, path, activeList) {
+    if (!Array.isArray(activeList) || !host) return false;
+    const cleanHost = host.toLowerCase().trim().replace(/^www\./, '').replace(/\.$/, '').split(':')[0];
+    const cleanPath = (path || '/').toLowerCase().trim();
+
+    for (const item of activeList) {
+      if (!item) continue;
+      let ruleStr = item.toLowerCase().trim()
+        .replace(/^https?:\/\//, '')
+        .replace(/^www\./, '')
+        .replace(/\.$/, '');
+
+      const slashIdx = ruleStr.indexOf('/');
+      let ruleHost = slashIdx === -1 ? ruleStr : ruleStr.substring(0, slashIdx);
+      let rulePath = slashIdx === -1 ? '' : ruleStr.substring(slashIdx);
+
+      // Clean host
+      ruleHost = ruleHost.split(':')[0];
+      if (ruleHost.startsWith('*.')) {
+        ruleHost = ruleHost.substring(2);
+      }
+
+      // 1. Host matching check
+      const hostMatches = (cleanHost === ruleHost || cleanHost.endsWith('.' + ruleHost));
+      if (!hostMatches) continue;
+
+      // 2. Clean and normalize rule path
+      rulePath = rulePath.split('?')[0].split('#')[0];
+      if (rulePath.length > 1 && rulePath.endsWith('/')) {
+        rulePath = rulePath.slice(0, -1);
+      }
+      if (rulePath === '/') {
+        rulePath = '';
+      }
+
+      // If no path specified in rule -> match the entire domain / subdomain
+      if (!rulePath) {
+        return true;
+      }
+
+      // If path is specified -> verify against current URL path
+      if (
+        cleanPath === rulePath ||
+        cleanPath.startsWith(rulePath + '/') ||
+        (rulePath.endsWith('*') && cleanPath.startsWith(rulePath.slice(0, -1)))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   // Render Full Site Blocker Overlay with Random Gen Z Sarcastic Quote
   function renderFullSiteBlockerOverlay(matchedDomain) {
     const overlayId = 'kill-addiction-full-site-blocker-overlay';
@@ -230,7 +283,7 @@
   // --------------------------------------------------------------------------
   function applySettings() {
     chrome.storage.local.get(
-      ['facebook', 'youtube', 'tiktok', 'instagram', 'threads', 'customBlockedDomains', 'zappedSelectors'],
+      ['facebook', 'youtube', 'tiktok', 'instagram', 'threads', 'customBlockedDomains', 'activeSubdomains', 'zappedSelectors'],
       (res) => {
         settings.facebook = res.facebook !== false;
         settings.youtube = res.youtube !== false;
@@ -238,21 +291,48 @@
         settings.instagram = res.instagram !== false;
         settings.threads = res.threads !== false;
         settings.customBlockedDomains = res.customBlockedDomains || [];
+        settings.activeSubdomains = res.activeSubdomains || [];
         settings.zappedSelectors = res.zappedSelectors || [];
 
         const html = document.documentElement;
+        const currentHost = window.location.hostname;
+        const currentPath = window.location.pathname;
 
-        // Custom Domain FULL SITE BLOCKING Check (Chặn HẲN hoàn toàn)
-        const matchedCustomDomain = checkCustomDomainBlock(hostname, settings.customBlockedDomains);
+        // 1. ACTIVE SUBDOMAIN & PATH WHITELIST CHECK (Ngoại lệ cho phép - Ưu tiên cao nhất)
+        if (checkActiveSubdomain(currentHost, currentPath, settings.activeSubdomains)) {
+          html.removeAttribute('data-kill-custom-blocked');
+          html.removeAttribute('data-kill-facebook');
+          html.removeAttribute('data-kill-youtube');
+          html.removeAttribute('data-kill-tiktok');
+          html.removeAttribute('data-kill-instagram');
+          html.removeAttribute('data-kill-threads');
+
+          const overlay = document.getElementById('kill-addiction-full-site-blocker-overlay');
+          if (overlay) overlay.remove();
+
+          restoreFacebookFeed();
+          restoreYouTubeFeed();
+          restoreTikTokFeed();
+          restoreInstagramFeed();
+          restoreThreadsFeed();
+          return;
+        }
+
+        // 2. Custom Domain FULL SITE BLOCKING Check (Chặn HẲN hoàn toàn)
+        const matchedCustomDomain = checkCustomDomainBlock(currentHost, settings.customBlockedDomains);
+        const blockerOverlay = document.getElementById('kill-addiction-full-site-blocker-overlay');
         if (matchedCustomDomain) {
           html.setAttribute('data-kill-custom-blocked', 'true');
           renderFullSiteBlockerOverlay(matchedCustomDomain);
           return;
+        } else if (blockerOverlay) {
+          blockerOverlay.remove();
+          html.removeAttribute('data-kill-custom-blocked');
         }
 
         // Facebook
-        if (hostname.includes('facebook.com')) {
-          if (window.location.pathname.startsWith('/messages')) {
+        if (currentHost.includes('facebook.com')) {
+          if (currentPath.startsWith('/messages')) {
             html.removeAttribute('data-kill-facebook');
             restoreFacebookFeed();
             return;
@@ -268,17 +348,18 @@
         }
 
         // YouTube
-        if (hostname.includes('youtube.com')) {
+        if (currentHost.includes('youtube.com')) {
           if (settings.youtube) {
             html.setAttribute('data-kill-youtube', 'true');
             cleanYouTubeFeed();
           } else {
             html.removeAttribute('data-kill-youtube');
+            restoreYouTubeFeed();
           }
         }
 
         // TikTok
-        if (hostname.includes('tiktok.com')) {
+        if (currentHost.includes('tiktok.com')) {
           if (settings.tiktok) {
             html.setAttribute('data-kill-tiktok', 'true');
             cleanTikTokFeed();
@@ -458,6 +539,13 @@
     }
   }
 
+  function restoreYouTubeFeed() {
+    const banner = document.getElementById('kill-addiction-youtube-banner');
+    if (banner) banner.remove();
+    const grid = document.querySelector('ytd-rich-grid-renderer');
+    if (grid) grid.style.removeProperty('display');
+  }
+
   // --------------------------------------------------------------------------
   // 5. TikTok Cleaner
   // --------------------------------------------------------------------------
@@ -569,6 +657,7 @@
 
   // Dynamic MutationObserver to continuously check feed status
   const observer = new MutationObserver(() => {
+    handleUrlChange();
     applySettings();
   });
 
@@ -579,6 +668,18 @@
       observer.observe(document.body, { childList: true, subtree: true });
     });
   }
+
+  // SPA (Single Page Application) Navigation Listeners
+  let lastUrl = window.location.href;
+  function handleUrlChange() {
+    if (window.location.href !== lastUrl) {
+      lastUrl = window.location.href;
+      applySettings();
+    }
+  }
+
+  window.addEventListener('popstate', handleUrlChange);
+  setInterval(handleUrlChange, 500);
 
   // --------------------------------------------------------------------------
   // 7. DOM Inspector Zapper Mode with Real-time Tooltip & ESC Key Cancel

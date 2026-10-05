@@ -16,6 +16,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const addCustomDomainBtn = document.getElementById('add-custom-domain-btn');
   const customDomainListContainer = document.getElementById('custom-domain-list');
 
+  const activeSubdomainInput = document.getElementById('active-subdomain-input');
+  const addActiveSubdomainBtn = document.getElementById('add-active-subdomain-btn');
+  const activeSubdomainListContainer = document.getElementById('active-subdomain-list');
+
   const donutDetailCard = document.getElementById('donut-detail-card');
   const donutDetailTitle = document.getElementById('donut-detail-title');
   const donutDetailTime = document.getElementById('donut-detail-time');
@@ -97,6 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else if (btn.dataset.tab === 'config') {
         loadConfigStates();
         loadCustomBlockedDomains();
+        loadActiveSubdomains();
         loadZappedSelectors();
       }
     });
@@ -131,6 +136,10 @@ document.addEventListener('DOMContentLoaded', () => {
       cfgPlatformsDesc: 'Chỉ ẩn Newsfeed & bài viết gây xao nhãng. Giữ 100% tính năng Chat/Messenger & Tìm kiếm',
       customBlockTitle: '🚫 Chặn Trang Web & Subdomain Tùy Chỉnh',
       customBlockDesc: 'Nhập tên miền trang web muốn Chặn Hẳn Hoàn Toàn (vd: reddit.com). Tất cả Subdomain của trang cũng sẽ bị dừng truy cập!',
+      activeSubdomainTitle: '✅ Ngoại Lệ Cho Phép (Subdomain & URL Path)',
+      activeSubdomainDesc: 'Nếu bạn đã chặn tên miền gốc (vd: tiktok.com), hãy thêm Subdomain hoặc Đường dẫn URL làm việc vào đây (vd: studio.tiktok.com hoặc tiktok.com/@kenh-cua-ban) để được phép truy cập.',
+      addActiveSubdomainBtn: 'Thêm Ngoại Lệ Cho Phép',
+      activeSubdomainPlaceholder: 'Ví dụ: studio.tiktok.com, tiktok.com/@kenh-cua-ban, facebook.com/messages...',
       quotaTitle: '⏱️ Giới Hạn Thời Gian Sử Dụng Trong Ngày',
       quotaDesc: 'Đặt ngân sách thời gian tối đa lướt từng domain mỗi ngày. Khi hết giờ tự động Chặn Hẳn 100%!',
       strictTitle: '🔒 Chế Độ Tập Trung Cao Độ',
@@ -197,6 +206,10 @@ document.addEventListener('DOMContentLoaded', () => {
       cfgPlatformsDesc: 'Hide newsfeeds & distracting posts only. 100% Chat & Search retained.',
       customBlockTitle: '🚫 Custom Domain & Subdomain Hard Blocker',
       customBlockDesc: 'Enter domain to block completely (e.g. reddit.com). All subdomains will be blocked as well!',
+      activeSubdomainTitle: '✅ Whitelisted Exceptions (Subdomains & Paths)',
+      activeSubdomainDesc: 'If you blocked a root domain (e.g. tiktok.com), add working subdomains or URL paths here (e.g. studio.tiktok.com or tiktok.com/@your_channel) to allow normal access.',
+      addActiveSubdomainBtn: 'Add Allowed Exception',
+      activeSubdomainPlaceholder: 'Example: studio.tiktok.com, tiktok.com/@your_channel, facebook.com/messages...',
       quotaTitle: '⏱️ Daily Time Quota',
       quotaDesc: 'Set maximum daily time budget per domain. Automatically 100% blocked after limit!',
       strictTitle: '🔒 Strict Focus Mode',
@@ -278,6 +291,10 @@ document.addEventListener('DOMContentLoaded', () => {
     setTxt('i18n-cfg-platforms-desc', dict.cfgPlatformsDesc);
     setTxt('i18n-custom-block-title', dict.customBlockTitle);
     setTxt('i18n-custom-block-desc', dict.customBlockDesc);
+    setTxt('i18n-active-subdomain-title', dict.activeSubdomainTitle);
+    setTxt('i18n-active-subdomain-desc', dict.activeSubdomainDesc);
+    setTxt('add-active-subdomain-btn', dict.addActiveSubdomainBtn);
+    setAttr('active-subdomain-input', 'placeholder', dict.activeSubdomainPlaceholder);
     setTxt('i18n-quota-title', dict.quotaTitle);
     setTxt('i18n-quota-desc', dict.quotaDesc);
     setTxt('i18n-strict-title', dict.strictTitle);
@@ -1185,6 +1202,126 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --------------------------------------------------------------------------
+  // 4.1. Active Subdomain & Path Whitelist Manager (Ngoại Lệ Cho Phép)
+  // --------------------------------------------------------------------------
+  function loadActiveSubdomains() {
+    if (!activeSubdomainListContainer) return;
+    chrome.storage.local.get(['activeSubdomains', 'strictFocusUntil'], (res) => {
+      const list = res.activeSubdomains || [];
+      const now = Date.now();
+      const isStrictLocked = res.strictFocusUntil && now < res.strictFocusUntil;
+
+      activeSubdomainListContainer.innerHTML = '';
+
+      if (list.length === 0) {
+        activeSubdomainListContainer.innerHTML = '<p style="color:#94a3b8; font-size:12px;">Chưa có ngoại lệ (subdomain hoặc URL path) nào được kích hoạt.</p>';
+        return;
+      }
+
+      list.forEach((rule, idx) => {
+        const tag = document.createElement('div');
+        tag.className = 'domain-tag';
+        tag.style.borderColor = 'rgba(52, 211, 153, 0.4)';
+        tag.style.background = 'rgba(52, 211, 153, 0.08)';
+
+        const hasPath = rule.includes('/');
+        const icon = hasPath ? '🔗' : '🌐';
+        const typeBadge = hasPath
+          ? '<span style="font-size:10px; opacity:0.7; margin-left:6px; background:rgba(56,189,248,0.15); color:#38bdf8; padding:1px 5px; border-radius:4px;">Path</span>'
+          : '<span style="font-size:10px; opacity:0.7; margin-left:6px; background:rgba(52,211,153,0.15); color:#34d399; padding:1px 5px; border-radius:4px;">Domain</span>';
+
+        tag.innerHTML = `
+          <span>${icon} <strong style="color:#34d399;">${rule}</strong>${typeBadge}</span>
+          ${isStrictLocked ? '<span style="font-size:10px; opacity:0.6;">🔒</span>' : '<span class="domain-tag-remove" title="Xóa ngoại lệ">✕</span>'}
+        `;
+
+        const removeBtn = tag.querySelector('.domain-tag-remove');
+        if (removeBtn) {
+          removeBtn.onclick = () => {
+            if (isStrictLocked) {
+              const leftMins = Math.ceil((res.strictFocusUntil - now) / 60000);
+              alert(`🔒 Chế Độ Tập Trung Cao Độ đang bật (còn ${leftMins}m)!\n\nKhông thể chỉnh sửa danh sách.`);
+              return;
+            }
+            list.splice(idx, 1);
+            chrome.storage.local.set({ activeSubdomains: list }, () => {
+              loadActiveSubdomains();
+            });
+          };
+        }
+        activeSubdomainListContainer.appendChild(tag);
+      });
+    });
+  }
+
+  if (addActiveSubdomainBtn && activeSubdomainInput) {
+    addActiveSubdomainBtn.onclick = () => {
+      chrome.storage.local.get(['strictFocusUntil'], (sRes) => {
+        const now = Date.now();
+        if (sRes.strictFocusUntil && now < sRes.strictFocusUntil) {
+          const leftMins = Math.ceil((sRes.strictFocusUntil - now) / 60000);
+          alert(`🔒 Chế Độ Tập Trung Cao Độ đang bật (còn ${leftMins}m)!\n\nKhông thể thêm ngoại lệ mới.`);
+          return;
+        }
+
+        const val = activeSubdomainInput.value.trim().toLowerCase();
+        if (!val) return;
+
+        let cleanStr = val
+          .replace(/^https?:\/\//, '')
+          .replace(/^www\./, '');
+
+        const slashIdx = cleanStr.indexOf('/');
+        let cleanHost = slashIdx === -1 ? cleanStr : cleanStr.substring(0, slashIdx);
+        let cleanPath = slashIdx === -1 ? '' : cleanStr.substring(slashIdx);
+
+        cleanHost = cleanHost.split(':')[0].replace(/\.$/, '');
+        if (cleanHost.startsWith('*.')) {
+          cleanHost = cleanHost.substring(2);
+        }
+
+        cleanPath = cleanPath.split('?')[0].split('#')[0];
+        if (cleanPath.length > 1 && cleanPath.endsWith('/')) {
+          cleanPath = cleanPath.slice(0, -1);
+        }
+        if (cleanPath === '/') {
+          cleanPath = '';
+        }
+
+        if (!cleanHost) return;
+        const finalRule = cleanHost + cleanPath;
+
+        chrome.storage.local.get({ activeSubdomains: [] }, (res) => {
+          const list = res.activeSubdomains || [];
+          if (!list.includes(finalRule)) {
+            list.push(finalRule);
+            chrome.storage.local.set({ activeSubdomains: list }, () => {
+              activeSubdomainInput.value = '';
+              loadActiveSubdomains();
+            });
+          } else {
+            activeSubdomainInput.value = '';
+          }
+        });
+      });
+    };
+
+    activeSubdomainInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        addActiveSubdomainBtn.click();
+      }
+    });
+  }
+
+  if (customDomainInput && addCustomDomainBtn) {
+    customDomainInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        addCustomDomainBtn.click();
+      }
+    });
+  }
+
+  // --------------------------------------------------------------------------
   // 5. Zapper Selector Manager
   // --------------------------------------------------------------------------
   function loadZappedSelectors() {
@@ -1542,6 +1679,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderAnalytics();
   loadConfigStates();
   loadCustomBlockedDomains();
+  loadActiveSubdomains();
   loadDailyQuotas();
   loadZappedSelectors();
 });
