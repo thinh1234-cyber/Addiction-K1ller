@@ -1,13 +1,34 @@
-# Ignore documentation plans and scratch files
+# ==============================================================================
+# Addiction K1ller - Git Ignore Configuration
+# ==============================================================================
+
+# 1. Internal Documentation & Architectural Plans
 docs/
+
+# 2. Agent & AI Scratch Directories
 .gemini/
+scratch/
+
+# 3. Development Environments & IDEs
 .vs/
+.vscode/
+.idea/
+
+# 4. Operating System & Temporary Files
+*.log
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+.DS_Store
+
+# 5. Python Cache & Build Artifacts (Scratch tools)
 *.pyc
 __pycache__/
 build/
 dist/
 *.spec
+
+# 6. Legacy Desktop Experiment Artifacts (Deprecated)
 desktop_cpp/bin/
 desktop_cpp/webview2_sdk/
 Addiction K1ller.exe
-

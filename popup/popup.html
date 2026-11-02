@@ -4,100 +4,141 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Addiction K1ller Settings</title>
+  <title>Addiction K1ller Popup</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 
 <body data-theme="dark">
-  <div class="card">
-    <div class="header">
-      <div class="theme-picker">
-        <select id="theme-select" title="Chọn Theme UI">
-          <option value="dark">Dark Slate</option>
-          <option value="cappuccino">Cappuccino</option>
-          <option value="pink">Sakura Pink</option>
-          <option value="light-white">Light White</option>
-          <option value="gray">Slate Gray</option>
-          <option value="dracula">Dracula</option>
-          <option value="one-dark-pro">One Dark Pro</option>
-          <option value="monokai">Monokai Pro</option>
-          <option value="cyberpunk">Cyberpunk</option>
-          <option value="solarized-dark">Solarized Teal</option>
-        </select>
+  <div class="popup-container">
+    <!-- Top Bar: Minimalist Logo + Title + Theme Dropdown + Settings Gear -->
+    <header class="header-bar">
+      <div class="brand">
+        <svg class="brand-logo" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M12 8v4"/>
+          <circle cx="12" cy="16" r="0.8" fill="currentColor"/>
+        </svg>
+        <span class="brand-title">ADDICTION K1LLER</span>
       </div>
-      <div class="header-right">
-        <button id="settings-btn" class="icon-btn" title="Mở Cài Đặt & Thống Kê Thời Gian">⚙️</button>
+
+      <div class="header-actions">
+        <div class="theme-select-wrap">
+          <select id="theme-select" aria-label="Chọn giao diện">
+            <option value="dark">Dark Slate</option>
+            <option value="cappuccino">Warm Macchiato</option>
+            <option value="pink">Sakura Pink</option>
+            <option value="light-white">Light White</option>
+            <option value="gray">Slate Gray</option>
+            <option value="dracula">Dracula</option>
+            <option value="one-dark-pro">One Dark</option>
+            <option value="monokai">Monokai Pro</option>
+            <option value="cyberpunk">Cyberpunk</option>
+            <option value="solarized-dark">Solarized Teal</option>
+          </select>
+          <svg class="chevron-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </div>
+
+        <button id="settings-btn" class="settings-btn" title="Cài đặt & Thống kê" aria-label="Mở Cài Đặt">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
       </div>
+    </header>
+
+    <!-- Status Indicator Row: 6px Glowing LED + Status Text + Microcopy -->
+    <div class="status-row">
+      <div class="status-indicator monk-active" id="monk-status-badge">
+        <span class="status-led"></span>
+        <span class="status-text" id="monk-status-text">Monk Mode Active</span>
+      </div>
+      <span class="status-microcopy" id="status-microcopy">Clean Focus · 0 Distractions</span>
     </div>
 
-    <div class="title-group">
-      <h2>Addiction K1ller</h2>
-      <p class="subtitle"></p>
-    </div>
-
-    <div class="toggle-list">
-      <div class="toggle-item">
-        <div class="toggle-label">
-          <span class="platform-tag fb">FB</span>
-          <span id="label-facebook">Facebook</span>
+    <!-- Platform List: Single Seamless Flat List with Smooth iOS-style Micro-Toggles -->
+    <main class="platform-list" role="region" aria-label="Danh sách nền tảng chặn">
+      <!-- Facebook -->
+      <div class="platform-row">
+        <div class="platform-meta">
+          <span class="platform-icon fb" aria-hidden="true">f</span>
+          <span class="platform-title" id="label-facebook">Facebook</span>
+          <span class="countdown-badge" id="countdown-facebook" aria-live="polite"></span>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="facebook">
-          <span class="slider"></span>
+        <label class="switch" for="facebook">
+          <input type="checkbox" id="facebook" aria-labelledby="label-facebook">
+          <span class="switch-slider"></span>
         </label>
       </div>
 
-      <div class="toggle-item">
-        <div class="toggle-label">
-          <span class="platform-tag yt">YT</span>
-          <span id="label-youtube">YouTube</span>
+      <!-- YouTube -->
+      <div class="platform-row">
+        <div class="platform-meta">
+          <span class="platform-icon yt" aria-hidden="true">▶</span>
+          <span class="platform-title" id="label-youtube">YouTube</span>
+          <span class="countdown-badge" id="countdown-youtube" aria-live="polite"></span>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="youtube">
-          <span class="slider"></span>
+        <label class="switch" for="youtube">
+          <input type="checkbox" id="youtube" aria-labelledby="label-youtube">
+          <span class="switch-slider"></span>
         </label>
       </div>
 
-      <div class="toggle-item">
-        <div class="toggle-label">
-          <span class="platform-tag tt">TT</span>
-          <span id="label-tiktok">TikTok</span>
+      <!-- TikTok -->
+      <div class="platform-row">
+        <div class="platform-meta">
+          <span class="platform-icon tt" aria-hidden="true">d</span>
+          <span class="platform-title" id="label-tiktok">TikTok</span>
+          <span class="countdown-badge" id="countdown-tiktok" aria-live="polite"></span>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="tiktok">
-          <span class="slider"></span>
+        <label class="switch" for="tiktok">
+          <input type="checkbox" id="tiktok" aria-labelledby="label-tiktok">
+          <span class="switch-slider"></span>
         </label>
       </div>
 
-      <div class="toggle-item">
-        <div class="toggle-label">
-          <span class="platform-tag ig">IG</span>
-          <span id="label-instagram">Instagram</span>
+      <!-- Instagram -->
+      <div class="platform-row">
+        <div class="platform-meta">
+          <span class="platform-icon ig" aria-hidden="true">ig</span>
+          <span class="platform-title" id="label-instagram">Instagram</span>
+          <span class="countdown-badge" id="countdown-instagram" aria-live="polite"></span>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="instagram">
-          <span class="slider"></span>
+        <label class="switch" for="instagram">
+          <input type="checkbox" id="instagram" aria-labelledby="label-instagram">
+          <span class="switch-slider"></span>
         </label>
       </div>
 
-      <div class="toggle-item">
-        <div class="toggle-label">
-          <span class="platform-tag th">TH</span>
-          <span id="label-threads">Threads</span>
+      <!-- Threads -->
+      <div class="platform-row">
+        <div class="platform-meta">
+          <span class="platform-icon th" aria-hidden="true">@</span>
+          <span class="platform-title" id="label-threads">Threads</span>
+          <span class="countdown-badge" id="countdown-threads" aria-live="polite"></span>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="threads">
-          <span class="slider"></span>
+        <label class="switch" for="threads">
+          <input type="checkbox" id="threads" aria-labelledby="label-threads">
+          <span class="switch-slider"></span>
         </label>
       </div>
-    </div>
+    </main>
 
-    <div class="divider"></div>
+    <div class="section-divider" role="separator"></div>
 
-    <div class="action-buttons">
-      <button id="inspect-btn" class="btn btn-primary">Chỉ định ẩn phần tử</button>
-      <button id="reset-zapped-btn" class="btn btn-secondary">Khôi phục phần tử đã ẩn</button>
-    </div>
+    <!-- Zapper Mask Section: Primary Modern Accent Button + Microcopy + Ghost Text Button -->
+    <footer class="zapper-section">
+      <button id="inspect-btn" class="btn-zapper" title="Che vùng gây xao nhãng trên trang web (Alt+Z)">
+        <span class="btn-zapper-label">🎯 Bật Zapper (Che Lớp Phủ)</span>
+        <kbd class="hotkey-badge">Alt+Z</kbd>
+      </button>
+      <p class="zapper-hint">Giữ nguyên cấu trúc web, che nội dung gây xao nhãng</p>
+      <button id="reset-zapped-btn" class="btn-restore" title="Khôi phục các vùng đã che trên trang web">
+        Khôi phục vùng đã che
+      </button>
+    </footer>
   </div>
 
   <script src="popup.js"></script>

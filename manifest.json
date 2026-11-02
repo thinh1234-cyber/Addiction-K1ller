@@ -8,11 +8,22 @@
     "activeTab",
     "scripting",
     "idle",
-    "tabs"
+    "tabs",
+    "alarms",
+    "declarativeNetRequest"
   ],
   "host_permissions": [
     "<all_urls>"
   ],
+  "commands": {
+    "toggle-zapper": {
+      "suggested_key": {
+        "default": "Alt+Z",
+        "mac": "Alt+Z"
+      },
+      "description": "Bật/Tắt chế độ che phần tử Zapper Mask"
+    }
+  },
   "background": {
     "service_worker": "background/background.js"
   },
@@ -33,6 +44,18 @@
       "js": ["scripts/content.js"],
       "css": ["styles/inject.css"],
       "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "options/blocked.html",
+        "options/blocked.css",
+        "options/blocked.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
   "icons": {

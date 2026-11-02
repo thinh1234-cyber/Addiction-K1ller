@@ -62,6 +62,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const currentTheme = res.theme || 'dark';
     document.body.setAttribute('data-theme', currentTheme);
     if (themeSelect) themeSelect.value = currentTheme;
+    requestAnimationFrame(() => {
+      renderAnalytics();
+      renderPerformanceTab();
+    });
   });
 
   if (themeSelect) {
@@ -69,8 +73,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const selectedTheme = e.target.value;
       document.body.setAttribute('data-theme', selectedTheme);
       chrome.storage.local.set({ theme: selectedTheme });
-      renderAnalytics();
-      renderPerformanceTab();
+      requestAnimationFrame(() => {
+        renderAnalytics();
+        renderPerformanceTab();
+        renderGitHubContribGrid();
+      });
     });
   }
 
@@ -431,26 +438,36 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // Theme-Synced Pastel 9-Level Heatmap Color Generator
+  // Theme-Synced Pastel 9-Level Heatmap Color Generator (WCAG AA Contrast Compliant: >= 4.5:1)
   const PASTEL_PALETTES = {
-    dark: ['#0f2942', '#0e3a5a', '#104e7a', '#0284c7', '#38bdf8', '#7dd3fc', '#fcd34d', '#fb923c', '#f43f5e'],
-    cappuccino: ['#2d241e', '#453227', '#694732', '#8c5e3c', '#d97706', '#f59e0b', '#fbbf24', '#f97316', '#ef4444'],
-    pink: ['#3b1c2b', '#5c2243', '#83285c', '#b83280', '#ec4899', '#f472b6', '#fbcfe8', '#f87171', '#e11d48'],
-    'light-white': ['#e0e7ff', '#c7d2fe', '#a5b4fc', '#818cf8', '#6366f1', '#4f46e5', '#f59e0b', '#f97316', '#dc2626'],
-    gray: ['#1e293b', '#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#facc15', '#fb923c', '#ef4444'],
-    dracula: ['#282a36', '#44475a', '#6272a4', '#8be9fd', '#ff79c6', '#bd93f9', '#ffb86c', '#ff8b6c', '#ff5555'],
-    'one-dark-pro': ['#21252b', '#2c313a', '#3e4451', '#545862', '#61afef', '#98c379', '#e5c07b', '#d19a66', '#e06c75'],
-    monokai: ['#272822', '#3e3d32', '#75715e', '#66d9ef', '#a6e22e', '#fd971f', '#f92672', '#ff4655', '#e6005c'],
-    cyberpunk: ['#1a0033', '#330066', '#6600cc', '#00f0ff', '#ff007f', '#ffe600', '#ff6600', '#ff0055', '#ff0033'],
-    'solarized-dark': ['#073642', '#095264', '#0d738c', '#2aa198', '#859900', '#b58900', '#cb4b16', '#dc322f', '#d33682']
+    dark: ['#0f2942', '#0e3a5a', '#104e7a', '#0369a1', '#38bdf8', '#7dd3fc', '#fcd34d', '#ea580c', '#e11d48'],
+    cappuccino: ['#f5eedf', '#eddac2', '#dfc4a5', '#c89d78', '#f59e0b', '#8c5a3c', '#78350f', '#9a3412', '#7f1d1d'],
+    pink: ['#fce7f3', '#fbcfe8', '#f9a8d4', '#fbcfe8', '#db2777', '#be185d', '#9d174d', '#831843', '#500724'],
+    'light-white': ['#e0e7ff', '#c7d2fe', '#a5b4fc', '#bae6fd', '#4f46e5', '#3730a3', '#b45309', '#c2410c', '#b91c1c'],
+    gray: ['#1e293b', '#334155', '#475569', '#3b4252', '#94a3b8', '#cbd5e1', '#facc15', '#ea580c', '#dc2626'],
+    dracula: ['#282a36', '#44475a', '#4d5b86', '#8be9fd', '#ff79c6', '#bd93f9', '#ffb86c', '#ff8b6c', '#dc2626'],
+    'one-dark-pro': ['#21252b', '#2c313a', '#3e4451', '#282c34', '#61afef', '#98c379', '#e5c07b', '#d19a66', '#be123c'],
+    monokai: ['#272822', '#3e3d32', '#49483e', '#66d9ef', '#a6e22e', '#fd971f', '#f92672', '#e11d48', '#881337'],
+    cyberpunk: ['#1a0033', '#330066', '#4a0080', '#00f0ff', '#ff007f', '#ffe600', '#f97316', '#e11d48', '#881337'],
+    'solarized-dark': ['#073642', '#095264', '#0d738c', '#15803d', '#16a34a', '#b45309', '#c2410c', '#b91c1c', '#7f1d1d']
   };
 
   function getPastelStyleForLevel(mins) {
+    const activeTheme = document.body.getAttribute('data-theme') || 'dark';
+
     if (mins <= 0) {
+      if (activeTheme === 'light-white') {
+        return { background: '#f1f5f9', color: '#64748b', border: '1px solid #cbd5e1' };
+      }
+      if (activeTheme === 'cappuccino') {
+        return { background: '#ede2d1', color: '#785944', border: '1px solid #ded2c0' };
+      }
+      if (activeTheme === 'pink') {
+        return { background: '#fdf2f8', color: '#9d174d', border: '1px solid #fbcfe8' };
+      }
       return { background: 'rgba(15, 23, 42, 0.3)', color: '#64748b', border: '1px solid rgba(255, 255, 255, 0.05)' };
     }
 
-    const activeTheme = document.body.getAttribute('data-theme') || 'dark';
     const palette = PASTEL_PALETTES[activeTheme] || PASTEL_PALETTES.dark;
 
     let idx = 0;
@@ -465,7 +482,34 @@ document.addEventListener('DOMContentLoaded', () => {
     else idx = 8;
 
     const bg = palette[idx];
-    const textColor = idx >= 4 ? (activeTheme === 'light-white' ? '#ffffff' : '#0f172a') : '#ffffff';
+
+    // Calculate contrast-compliant text color (WCAG AA >= 4.5:1)
+    let textColor = '#ffffff';
+    if (activeTheme === 'light-white') {
+      // Levels 0-3 have very light pastel backgrounds (#e0e7ff, #c7d2fe, #a5b4fc, #bae6fd)
+      // Must use dark text (#1e293b) to prevent invisible white text
+      textColor = idx < 4 ? '#1e293b' : '#ffffff';
+    } else if (activeTheme === 'cappuccino') {
+      // Warm light latte levels 0-4 have light cream/caramel backgrounds
+      textColor = idx < 5 ? '#432818' : '#ffffff';
+    } else if (activeTheme === 'pink') {
+      // Soft pastel sakura levels 0-3 have soft pink backgrounds
+      textColor = idx < 4 ? '#831843' : '#ffffff';
+    } else {
+      // Dark themes: compute relative luminance to guarantee WCAG AA (>= 4.5:1)
+      const hex = bg.replace('#', '');
+      const r = parseInt(hex.substring(0, 2), 16);
+      const g = parseInt(hex.substring(2, 4), 16);
+      const b = parseInt(hex.substring(4, 6), 16);
+      const a = [r, g, b].map(v => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      const lum = a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+      const contrastWithWhite = 1.05 / (lum + 0.05);
+      const contrastWithDark = (lum + 0.05) / 0.07;
+      textColor = contrastWithDark >= contrastWithWhite ? '#0f172a' : '#ffffff';
+    }
 
     return {
       background: bg,
@@ -564,6 +608,10 @@ document.addEventListener('DOMContentLoaded', () => {
           const dayNum = prevMonthDays - i;
           const tile = document.createElement('div');
           tile.className = 'contrib-tile out-month empty-day';
+          const emptyStyle = getPastelStyleForLevel(0);
+          tile.style.backgroundColor = emptyStyle.background;
+          tile.style.color = emptyStyle.color;
+          tile.style.border = emptyStyle.border;
           tile.innerHTML = `<span style="font-size:10px;">${dayNum}</span>`;
           container.appendChild(tile);
         }
@@ -590,6 +638,10 @@ document.addEventListener('DOMContentLoaded', () => {
             tile.innerHTML = `<span>${day}</span><span style="font-size:9px; opacity:0.9;">${mins}m</span>`;
           } else {
             tile.classList.add('empty-day');
+            const emptyStyle = getPastelStyleForLevel(0);
+            tile.style.backgroundColor = emptyStyle.background;
+            tile.style.color = emptyStyle.color;
+            tile.style.border = emptyStyle.border;
             tile.title = isEn ? `${dateKey}: No data` : `${dateKey}: Chưa có dữ liệu`;
             tile.innerHTML = `<span>${day}</span>`;
           }
@@ -605,6 +657,10 @@ document.addEventListener('DOMContentLoaded', () => {
           for (let day = 1; day <= nextDaysNeeded; day++) {
             const tile = document.createElement('div');
             tile.className = 'contrib-tile out-month empty-day';
+            const emptyStyle = getPastelStyleForLevel(0);
+            tile.style.backgroundColor = emptyStyle.background;
+            tile.style.color = emptyStyle.color;
+            tile.style.border = emptyStyle.border;
             tile.innerHTML = `<span style="font-size:10px;">${day}</span>`;
             container.appendChild(tile);
           }
@@ -633,6 +689,10 @@ document.addEventListener('DOMContentLoaded', () => {
             tile.innerHTML = `<span>${dayNames[idx]}</span><span style="font-size:9px; opacity:0.9;">${mins}m</span>`;
           } else {
             tile.classList.add('empty-day');
+            const emptyStyle = getPastelStyleForLevel(0);
+            tile.style.backgroundColor = emptyStyle.background;
+            tile.style.color = emptyStyle.color;
+            tile.style.border = emptyStyle.border;
             tile.title = isEn ? `${d.label}: No data` : `${d.label}: Chưa có dữ liệu`;
             tile.innerHTML = `<span>${dayNames[idx]}</span><span style="font-size:9px; opacity:0.6;">--</span>`;
           }
@@ -725,8 +785,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // Render 24-Hour Usage Heatmap Chart with Real Hourly Data
       const themeColors = {
         dark: '#38bdf8',
-        cappuccino: '#f59e0b',
-        pink: '#ec4899',
+        cappuccino: '#8c5a3c',
+        pink: '#db2777',
         'light-white': '#4f46e5',
         gray: '#88c0d0',
         dracula: '#ff79c6',
@@ -736,7 +796,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'solarized-dark': '#2aa198'
       };
       const activeTheme = document.body.getAttribute('data-theme') || 'dark';
-      const accent = themeColors[activeTheme] || '#38bdf8';
+      const cssAccent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+      const accent = cssAccent || themeColors[activeTheme] || '#38bdf8';
 
       const hourlyMinsArray = hourlySec.map(sec => Math.round(sec / 60));
 
@@ -948,11 +1009,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const donutData = sortedDomains.map((d) => d[1]);
       const donutColors = sortedDomains.map((d) => getDomainColor(d[0]));
 
-      // Theme Colors Mapping
+      // Theme Colors Mapping (Sync with CSS Variables)
       const themeColors = {
         dark: '#38bdf8',
-        cappuccino: '#f59e0b',
-        pink: '#ec4899',
+        cappuccino: '#8c5a3c',
+        pink: '#db2777',
         'light-white': '#4f46e5',
         gray: '#88c0d0',
         dracula: '#ff79c6',
@@ -962,7 +1023,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'solarized-dark': '#2aa198'
       };
       const activeTheme = document.body.getAttribute('data-theme') || 'dark';
-      const accent = themeColors[activeTheme] || '#38bdf8';
+      const cssAccent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+      const accent = cssAccent || themeColors[activeTheme] || '#38bdf8';
 
       if (typeof ChartEngine !== 'undefined') {
         // Render Weekly Trend Line Chart with Day Click Callback
@@ -1071,7 +1133,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!isChecked && item && item.expireTime) {
             const remainingSec = Math.max(0, Math.ceil((item.expireTime - now) / 1000));
             if (remainingSec > 0) {
-              if (labelElem) labelElem.textContent = `${PLATFORM_NAMES[p]} (${remainingSec}s left)`;
+              if (labelElem) labelElem.textContent = `${PLATFORM_NAMES[p]} (${remainingSec}s)`;
             } else {
               if (labelElem) labelElem.textContent = PLATFORM_NAMES[p];
             }
@@ -1104,7 +1166,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const tempUnblocks = res.tempUnblocks || {};
 
             if (!isChecked) {
-              const durationSec = Math.floor(Math.random() * (300 - 20 + 1)) + 20;
+              const durationSec = 60; // 60s standardized unblock interval
               const expireTime = Date.now() + durationSec * 1000;
               tempUnblocks[p] = { expireTime, duration: durationSec };
 
@@ -1329,7 +1391,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const clearBtn = document.getElementById('clear-all-zapped');
 
     chrome.storage.local.get({ zappedSelectors: [] }, (res) => {
-      const list = res.zappedSelectors || [];
+      const raw = res.zappedSelectors || [];
+      const DANGEROUS = new Set([
+        '*', 'html', 'body', 'div', 'span', 'p', 'a', 'main', 'section', 'article',
+        '[role="main"]', '[role="feed"]', '[role="region"]', '[role="banner"]', '[role="navigation"]',
+        '[data-pagelet="root"]', '[data-pagelet="Feed"]', '[data-pagelet="GroupFeed"]',
+        '[data-pagelet="VideoFeed"]', '[data-pagelet="Stories"]',
+        '[data-pressable-container="true"]', '[data-pressable-container]',
+        'div[data-pressable-container="true"]', 'a[data-pressable-container="true"]',
+        'div[role="feed"]', 'div[role="main"]', 'div[role="region"]'
+      ]);
+      const list = raw.filter((item) => {
+        const sel = typeof item === 'object' ? item.selector : item;
+        if (!sel || typeof sel !== 'string') return false;
+        const clean = sel.trim().toLowerCase();
+        if (!clean || DANGEROUS.has(clean) || /^[a-z]+$/i.test(clean)) return false;
+        return true;
+      });
+      if (list.length !== raw.length) {
+        chrome.storage.local.set({ zappedSelectors: list });
+      }
+
       container.innerHTML = '';
 
       if (list.length === 0) {
@@ -1337,11 +1419,20 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      list.forEach((sel, index) => {
+      list.forEach((item, index) => {
+        const sel = typeof item === 'object' ? item.selector : item;
+        const mode = typeof item === 'object' ? item.mode : 'mask';
+        const modeBadge = mode === 'collapse'
+          ? '<span style="color:#fb7185; font-size:10px; font-weight:700; background:rgba(244,63,94,0.15); border:1px solid rgba(244,63,94,0.3); padding:2px 6px; border-radius:4px; margin-right:8px; white-space:nowrap;">🚫 ẨN HẲN</span>'
+          : '<span style="color:#38bdf8; font-size:10px; font-weight:700; background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.3); padding:2px 6px; border-radius:4px; margin-right:8px; white-space:nowrap;">🛡️ CHE MỜ</span>';
+
         const tag = document.createElement('div');
         tag.className = 'zapped-tag';
         tag.innerHTML = `
-          <span>${sel}</span>
+          <div style="display:flex; align-items:center; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:1;">
+            ${modeBadge}
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${sel}">${sel}</span>
+          </div>
           <button class="btn-delete-tag" title="Xóa phần tử này">✕</button>
         `;
 
@@ -1406,16 +1497,21 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // Calculate today's total budget and remaining quota time
+      // SỬA LỖI TOÁN HỌC: Chỉ trừ thời gian thực tế của các domain có trong dailyQuotas,
+      // tuyệt đối không lấy toàn bộ totalSeconds của toàn bộ web!
       const todayKey = getTodayKey();
       const trackingData = res.trackingData || {};
       const todayData = trackingData[todayKey] || {};
-      const todaySec = todayData.totalSeconds || 0;
+      const todayDomains = todayData.domains || {};
 
       const quotaKeys = Object.keys(quotas);
       if (quotaKeys.length > 0) {
         let totalQuotaSec = 0;
-        quotaKeys.forEach(k => {
-          totalQuotaSec += (quotas[k] || 0) * 60;
+        let todaySec = 0;
+
+        quotaKeys.forEach((domain) => {
+          totalQuotaSec += (quotas[domain] || 0) * 60;
+          todaySec += (todayDomains[domain] || 0);
         });
 
         const remainingSec = Math.max(0, totalQuotaSec - todaySec);
@@ -1622,13 +1718,13 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // --------------------------------------------------------------------------
-  // 7. Update Button Handler (Auto Check Remote Manifest & Extension Reload)
+  // 7. Update Button Handler (Check Remote Manifest on GitHub)
   // --------------------------------------------------------------------------
   const updateBtn = document.getElementById('update-btn');
 
   function isNewerVersion(remote, current) {
-    const rParts = remote.split('.').map(Number);
-    const cParts = current.split('.').map(Number);
+    const rParts = (remote || '').split('.').map(Number);
+    const cParts = (current || '').split('.').map(Number);
     for (let i = 0; i < Math.max(rParts.length, cParts.length); i++) {
       const r = rParts[i] || 0;
       const c = cParts[i] || 0;
@@ -1641,6 +1737,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (updateBtn) {
     updateBtn.addEventListener('click', async () => {
       const currentVersion = chrome.runtime.getManifest().version;
+      const originalText = updateBtn.textContent;
       updateBtn.disabled = true;
       updateBtn.textContent = '⏳ Check...';
 
@@ -1654,26 +1751,44 @@ document.addEventListener('DOMContentLoaded', () => {
         const remoteVersion = remoteManifest.version;
 
         if (isNewerVersion(remoteVersion, currentVersion)) {
-          updateBtn.textContent = '🔄 Updating...';
-          alert(`🎉 Đã tìm thấy bản mới V${remoteVersion}! Đang tự động cập nhật và reload extension...`);
-          setTimeout(() => {
-            chrome.runtime.reload();
-          }, 400);
+          updateBtn.textContent = `🚀 V${remoteVersion}`;
+          const releaseUrl = 'https://github.com/thinh1234-cyber/Addiction-K1ller/releases';
+          const shouldOpen = confirm(
+            `🎉 Đã có phiên bản mới V${remoteVersion} (Hiện tại: V${currentVersion})!\n\nNhấn OK để mở trang GitHub Releases tải bản cập nhật.`
+          );
+          if (shouldOpen) {
+            window.open(releaseUrl, '_blank');
+          }
         } else {
-          updateBtn.textContent = '✓ Latest';
-          alert(`✅ Tiện ích đang ở phiên bản mới nhất (V${currentVersion})!\n\nTự động làm mới bộ nhớ extension...`);
-          setTimeout(() => {
-            chrome.runtime.reload();
-          }, 600);
+          updateBtn.textContent = `✓ V${currentVersion}`;
+          alert(`✅ Bạn đang ở phiên bản mới nhất (V${currentVersion})!`);
         }
       } catch (err) {
-        updateBtn.textContent = '🔄 Reloading';
+        updateBtn.textContent = '⚠️ Lỗi kiểm tra';
+        alert('Không thể kết nối tới GitHub để kiểm tra phiên bản mới. Vui lòng kiểm tra kết nối mạng!');
+      } finally {
         setTimeout(() => {
-          chrome.runtime.reload();
-        }, 400);
+          updateBtn.disabled = false;
+          updateBtn.textContent = originalText;
+        }, 3000);
       }
     });
   }
+
+  // Responsive Chart Redraw on Window Resize
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const activeTabBtn = document.querySelector('.tab-btn.active');
+      const activeTab = activeTabBtn ? activeTabBtn.dataset.tab : 'analytics';
+      if (activeTab === 'analytics') {
+        renderAnalytics();
+      } else if (activeTab === 'performance') {
+        renderPerformanceTab();
+      }
+    }, 150);
+  });
 
   // Initial Runs
   renderAnalytics();

@@ -1,25 +1,23 @@
 # 🛡️ Addiction K1ller
 
-[![Version](https://img.shields.io/badge/version-2.1.0-blue.svg)](https://github.com/thinh1234-cyber/Addiction-K1ller)
+[![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)](https://github.com/thinh1234-cyber/Addiction-K1ller)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Chrome Extension](https://img.shields.io/badge/manifest-v3-orange.svg)](manifest.json)
 
-Chrome Extension giúp ẩn triệt để News Feed gây xao nhãng.
-
-
+Chrome Extension phong cách **Monk Mode / Self-Improvement** giúp loại bỏ triệt để cám dỗ News Feed, giới hạn thời gian lướt web và duy trì sự tập trung sâu mà không làm gián đoạn công việc.
 
 ---
 
 ## ⚡ Tính Năng Nổi Bật
 
-- **Loại Bỏ Feed Chuẩn Xác:** Chỉ ẩn luồng bài viết ở giữa không làm vỡ UI.
-- **Custom Site & Subdomain Hard Blocker (Chặn Hẳn 100% Tùy Chỉnh):** Dừng truy cập hoàn toàn đối với các tên miền tùy chỉnh do người dùng thêm vào.
-- **Bảo Vệ Tính Năng Nhắn Tin:** Giữ nguyên khung DMs, khung tìm kiếm YouTube & menu điều hướng.
-- **Thay Thế Bằng Banner Tập Trung:** Chèn banner nhắc nhở tại vị trí Feed bị ẩn.
-- **DOM Element Zapper:** Cho phép click chọn để ẩn bất kỳ phần tử gây xao nhãng khác.
-- **Khôi Phục Nhanh:** Nút khôi phục lại các phần tử đã ẩn thủ công.
-- **Giao Diện Pastel VS Code:** Hỗ trợ 5 chủ đề màu.
-- **Nút Update Tự Động:** Kiểm tra phiên bản mới.
+- **Loại Bỏ Feed Chuẩn Xác:** Ẩn sạch News Feed, Shorts, Reels trên Facebook, YouTube, TikTok, Instagram, Threads nhưng **bảo toàn 100%** khung chat Messenger/DMs và thanh tìm kiếm.
+- **Chặn Mạng Tức Thì (0ms Latency):** Chặn các website xao nhãng ngay ở tầng mạng, không tải dữ liệu và chống vượt rào qua F12 DevTools.
+- **Zapper Layer Masking (Bảo Toàn Bố Cục):** Che phủ các thành phần gây xao nhãng bằng lớp kính mờ tinh tế thay vì xóa bỏ, giữ nguyên 100% bố cục trang web; hỗ trợ **Click-to-Peek 5s** để xem nhanh khi cần.
+- **Phím Tắt Nhanh Toàn Cục:** Nhấn **`Alt + Z`** trên bất kỳ trang web nào để bật/tắt chế độ che phần tử Zapper tức thì.
+- **Ngoại Lệ Cho Phép (Subdomain & Path Whitelist):** Cho phép truy cập bình thường vào các trang công việc (ví dụ: `studio.tiktok.com`, `business.facebook.com`, `facebook.com/messages`).
+- **Giới Hạn Thời Gian & Khung Giờ Làm Việc (Daily Quotas & Work Schedule):** Đặt ngân sách thời gian cho từng trang web mỗi ngày (kèm khóa kỷ luật 3 ngày) và tự động bật chặn theo giờ hành chính.
+- **Dashboard Thống Kê & Điểm Tập Trung:** Theo dõi thời gian thực tế sử dụng web, biểu đồ Canvas 2D Retina sắc nét, tính toán Điểm Tập Trung (Productivity Score) và Tỷ Lệ Xao Nhãng.
+- **Giao Diện Chuẩn Monk Mode:** Giao diện Popup phẳng tinh gọn (Linear/Raycast style), huy hiệu trạng thái động trên thanh công cụ và 10 chủ đề màu sắc cao cấp.
 
 
 ---
