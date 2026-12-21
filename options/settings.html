@@ -4,498 +4,322 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Addiction K1ller - Cài Đặt & Thống Kê Thời Gian</title>
+  <title>Addiction K1ller - Cài đặt</title>
   <link rel="stylesheet" href="settings.css">
 </head>
 
 <body data-theme="dark">
-  <div class="dashboard-container">
-    <!-- Top Header -->
-    <header class="top-header">
+  <div class="container">
+    <header class="header">
       <div class="brand">
-        <span class="logo-icon">🛡️</span>
+        <img src="../icons/logo.svg" width="28" height="28" alt="" class="brand-logo">
         <div class="brand-text">
-          <h1 id="i18n-title">Addiction K1ller</h1>
-          <p id="i18n-subtitle">Cài đặt & Biểu đồ thống kê thời gian Chrome</p>
+          <span class="brand-title">Addiction K1ller</span>
+          <span class="brand-sub">Cài đặt & Thống kê</span>
         </div>
       </div>
-
-      <div class="header-controls">
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          <select id="theme-select" title="Chọn Theme UI">
-            <option value="dark">Dark Slate</option>
-            <option value="cappuccino">Cappuccino Coffee</option>
-            <option value="pink">Sakura Pink</option>
-            <option value="light-white">Light White</option>
-            <option value="gray">Slate Gray</option>
-            <option value="dracula">Dracula Purple</option>
-            <option value="one-dark-pro">One Dark Pro</option>
-            <option value="monokai">Monokai Pro</option>
-            <option value="cyberpunk">Cyberpunk Neon</option>
-            <option value="solarized-dark">Solarized Teal</option>
-          </select>
-
-          <select id="lang-select" title="Select Language / Chọn Ngôn Ngữ">
-            <option value="vi">🇻🇳 Tiếng Việt</option>
-            <option value="en">🇬🇧 English</option>
-          </select>
-        </div>
-
-        <span class="badge">V2.2.0</span>
-        <button id="update-btn" class="update-btn" title="Kiểm tra & Cập nhật phiên bản từ GitHub">Update</button>
-      </div>
+      <button id="theme-toggle-btn" class="theme-toggle" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện">
+        <svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <span id="theme-toggle-label">Sáng</span>
+      </button>
     </header>
 
-    <!-- Navigation Tabs -->
-    <nav class="nav-tabs">
-      <button class="tab-btn active" data-tab="analytics" id="tab-label-analytics">📊 Thống Kê Thời Gian</button>
-      <button class="tab-btn" data-tab="performance" id="tab-label-performance">⚡ Hiệu Suất</button>
-      <button class="tab-btn" data-tab="config" id="tab-label-config">⚙️ Cấu Hình</button>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="analytics" role="tab" aria-selected="true">Thống kê</button>
+      <button class="tab-btn" data-tab="config" role="tab" aria-selected="false">Chặn & Kỷ luật</button>
     </nav>
 
-    <!-- TAB 1: Analytics Dashboard -->
-    <main id="tab-analytics" class="tab-content active">
-      <!-- 1. Weekly Trend Chart Card with Week Controls -->
-      <section class="chart-card weekly-chart-card">
-        <div class="card-header">
-          <h3 id="i18n-weekly-title">📅 Tổng Thời Gian Sử Dụng Web Cả Tuần</h3>
-          <div class="week-nav-group">
-            <button id="prev-week-btn" class="filter-btn" title="Xem tuần trước">◄ Tuần trước</button>
-            <span id="current-week-label" class="week-label">Tuần này</span>
-            <button id="next-week-btn" class="filter-btn" disabled title="Xem tuần sau">Tuần sau ►</button>
-          </div>
-        </div>
-        <div class="chart-wrapper">
-          <canvas id="weekly-chart"></canvas>
-        </div>
-      </section>
-
-      <!-- 2. Charts Grid: Top 5 Bar Chart + Donut Chart -->
-      <section class="charts-grid">
-        <div class="chart-card main-chart">
-          <div class="card-header">
-            <h3 id="i18n-top5-title">📈 Top 5 Webs Truy Cập Nhiều Nhất</h3>
-            <div class="filter-group">
-              <button class="filter-btn active" data-range="today" id="i18n-btn-today">Hôm nay</button>
-              <button class="filter-btn" data-range="week" id="i18n-btn-week">Cả tuần</button>
-            </div>
-          </div>
-          <div class="chart-wrapper">
-            <canvas id="bar-chart"></canvas>
-          </div>
-        </div>
-
-        <div class="chart-card side-chart">
-          <div class="card-header">
-            <h3 id="i18n-donut-title">🍩 Tỷ Lệ Sử Dụng Tất Cả Webs</h3>
-          </div>
-          <div class="chart-wrapper">
-            <canvas id="donut-chart"></canvas>
-          </div>
-
-          <!-- Interactive Donut Slice Info Box -->
-          <div id="donut-detail-card" class="donut-detail-card">
-            <span id="donut-detail-close" class="close-btn">✕</span>
-            <h4 id="donut-detail-title">Chi Tiết Domain</h4>
-            <p id="donut-detail-time">--</p>
-            <p id="donut-detail-percent">--% tổng thời gian</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. Metric Cards -->
-      <section class="metrics-grid">
-        <div class="metric-card">
-          <div class="metric-icon">⏱️</div>
-          <div class="metric-info">
-            <span id="metric-today-title" class="metric-title">Tổng thời gian Chrome</span>
-            <span id="metric-today-time" class="metric-value">0 phút</span>
-          </div>
-        </div>
-
-        <div class="metric-card">
-          <div class="metric-icon">🌐</div>
-          <div class="metric-info">
-            <span class="metric-title" id="i18n-domain-count-label">Số trang Web đã duyệt</span>
-            <span id="metric-domain-count" class="metric-value">0 domains</span>
-          </div>
-        </div>
-
-        <div class="metric-card">
-          <div class="metric-icon">🏆</div>
-          <div class="metric-info">
-            <span class="metric-title" id="i18n-top-domain-label">Trang dùng nhiều nhất</span>
-            <span id="metric-top-domain" class="metric-value">--</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. Detailed Domain Ranking Table -->
-      <section class="domain-table-card">
-        <h3 id="i18n-table-title">📋 Danh Sách Chi Tiết Thời Gian Theo Root Domain</h3>
-        <div class="table-wrapper">
-          <table class="domain-table">
-            <thead>
-              <tr>
-                <th id="i18n-th-domain">Tên Trang Web (Root Domain)</th>
-                <th id="i18n-th-time">Thời Gian Sử Dụng</th>
-                <th id="i18n-th-percent">Tỷ Lệ Percent</th>
-              </tr>
-            </thead>
-            <tbody id="domain-list-body">
-              <!-- Dynamically populated -->
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </main>
-
-    <!-- TAB 2: Performance & Focus Insights -->
-    <main id="tab-performance" class="tab-content">
-      <!-- Performance Time Range Filter -->
-      <div class="card-header" style="margin-bottom:16px;">
-        <h3 id="i18n-perf-title">📊 Chỉ Số Phân Tích Hiệu Suất Tập Trung</h3>
-        <div class="filter-group">
-          <button class="filter-btn active" data-perf-range="today" id="i18n-perf-today">Hôm nay</button>
-          <button class="filter-btn" data-perf-range="week" id="i18n-perf-week">Tuần này</button>
-          <button class="filter-btn" data-perf-range="month" id="i18n-perf-month">Tháng này</button>
-        </div>
+    <!-- Tab 1: Rules & Discipline -->
+    <main id="tab-config" class="tab-panel">
+      <div id="incognito-warning" class="notice-warn" hidden>
+        <svg class="notice-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <span class="notice-text"><strong>Chưa bật Ẩn danh:</strong> Mở <code>chrome://extensions</code> → Addiction K1ller → Details → bật <em>Allow in Incognito</em>.</span>
       </div>
 
-      <!-- 2 Performance Metric Cards -->
-      <section class="metrics-grid">
-        <div class="metric-card">
-          <div class="metric-icon">🏆</div>
-          <div class="metric-info">
-            <span class="metric-title" id="i18n-focus-score-label">Điểm Tập Trung</span>
-            <span id="focus-score-value" class="metric-value">-- / 100</span>
-            <p id="focus-score-advice" class="section-desc" style="margin-top:2px; margin-bottom:0; font-size:11px;">
-              Calculating...
-            </p>
+      <!-- Single signature hero command bar -->
+      <section class="hero-command" aria-labelledby="strict-focus-heading">
+        <div class="hero-copy">
+          <div class="hero-head">
+            <h2 id="strict-focus-heading">Strict Focus</h2>
+            <button type="button" class="help-btn" aria-label="Giải thích Strict Focus" aria-expanded="false" aria-controls="help-strict-focus">?</button>
+            <span id="strict-lock-badge" class="badge badge-danger" hidden></span>
           </div>
+          <p id="help-strict-focus" class="help-note" hidden>Khóa nút bật/tắt tạm thời và danh sách domain/whitelist trong suốt thời gian tập trung. Cũng tạm khóa nút mở gấp (Emergency Pass).</p>
         </div>
-
-        <div class="metric-card">
-          <div class="metric-icon">⚠️</div>
-          <div class="metric-info">
-            <span class="metric-title" id="i18n-distraction-index-label">Tỷ Lệ Xao Nhãng</span>
-            <span id="distraction-index-value" class="metric-value">--%</span>
-            <p id="distraction-index-advice" class="section-desc"
-              style="margin-top:2px; margin-bottom:0; font-size:11px;">Calculating...</p>
-          </div>
+        <div class="hero-controls">
+          <select id="focus-duration-select" class="input select">
+            <option value="25">25 phút (Pomodoro)</option>
+            <option value="45">45 phút (Deep Work)</option>
+            <option value="60">60 phút (Hardcore)</option>
+          </select>
+          <button id="start-strict-focus-btn" class="btn btn-danger">Bật Strict Focus</button>
         </div>
       </section>
 
-      <!-- 24-Hour Hourly Usage Heatmap Card -->
-      <section class="chart-card weekly-chart-card">
-        <div class="card-header">
-          <h3 id="i18n-heatmap-title">🔥 Biểu Đồ Nhiệt Mật Độ Sử Dụng Web 24 Giờ Trong Ngày</h3>
-        </div>
-        <p class="section-desc" id="i18n-heatmap-desc">Rê chuột vào các cột giờ (0h đến 23h) để kiểm tra thời điểm bạn
-          hoạt động nhiều nhất.</p>
-        <div class="chart-wrapper">
-          <canvas id="heatmap-chart"></canvas>
-        </div>
-      </section>
-
-      <!-- Pastel Theme-Synced GitHub Calendar Heatmap for Distraction Usage -->
-      <section class="domain-table-card">
-        <div class="card-header" style="margin-bottom:12px; flex-wrap:wrap; gap:12px;">
-          <h3 id="i18n-contrib-title">📅 Biểu Đồ Nhiệt Xao Nhãng Theo Ngày</h3>
-
-          <div style="display:flex; align-items:center; gap:12px; margin-left:auto; flex-wrap:wrap;">
-            <!-- View Mode Switch: Month / Week -->
-            <div class="filter-group">
-              <button id="contrib-mode-month" class="filter-btn active">Tháng</button>
-              <button id="contrib-mode-week" class="filter-btn">Tuần</button>
+      <!-- Spacious full-width settings cards -->
+      <div class="editorial-list">
+        <section class="editorial-row" aria-labelledby="emergency-pass-heading">
+          <div class="editorial-meta">
+            <div class="editorial-title-line">
+              <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <h2 id="emergency-pass-heading">Lượt mở gấp (Emergency Pass)</h2>
+              <button type="button" class="help-btn" aria-label="Giải thích Lượt mở gấp" aria-expanded="false" aria-controls="help-emergency-pass">?</button>
+              <span id="emergency-lock-badge" class="badge badge-warn" hidden></span>
+              <span id="emergency-usage-label" class="count-pill"></span>
             </div>
-
-            <!-- Calendar Nav Controls -->
-            <div class="week-nav-group">
-              <button id="contrib-prev-btn" class="filter-btn" title="Trở về trước">◄</button>
-              <span id="contrib-date-label" class="week-label" style="min-width:110px; text-align:center;">Tháng
-                8/2026</span>
-              <button id="contrib-next-btn" class="filter-btn" title="Tiến về sau">►</button>
+            <p id="help-emergency-pass" class="help-note" hidden>Cho phép mở tạm tức thì ngay trên trang bị chặn khi có việc gấp. Số lượt tự làm mới lúc 00:00 mỗi ngày. Cấu hình này chỉ thay đổi được mỗi tuần 1 lần.</p>
+          </div>
+          <div class="editorial-body">
+            <div class="row emergency-row">
+              <label class="time-field" for="emergency-limit-input">
+                <span>Số lượt / ngày</span>
+                <input type="number" id="emergency-limit-input" class="input input-num input-mono" min="1" max="10" value="3">
+              </label>
+              <label class="time-field" for="emergency-duration-input">
+                <span>Thời gian / lượt (phút)</span>
+                <input type="number" id="emergency-duration-input" class="input input-num input-mono" min="1" max="30" value="5">
+              </label>
+              <button id="save-emergency-config-btn" class="btn btn-primary">Lưu &amp; khóa 7 ngày</button>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- Pastel Theme-Synced Legend Bar -->
-        <div class="heatmap-legend-pastel">
-          <span id="i18n-legend-low" style="font-size:11px; color:#94a3b8;">Ít giải trí</span>
-          <div id="pastel-legend-steps" class="pastel-steps"></div>
-          <span id="i18n-legend-high" style="font-size:11px; color:#94a3b8;">Nhiều</span>
-        </div>
-
-        <p class="section-desc" id="i18n-contrib-desc" style="margin-top:8px;">Màu sắc pastel đồng bộ theo giao diện,
-          biểu thị cấp độ giải trí từ dịu mát đến ấm đậm.</p>
-
-        <!-- Calendar Heatmap Grid Container -->
-        <div class="calendar-heatmap-container">
-          <div id="calendar-weekday-header" class="calendar-weekday-header">
-            <div>T2</div>
-            <div>T3</div>
-            <div>T4</div>
-            <div>T5</div>
-            <div>T6</div>
-            <div>T7</div>
-            <div>CN</div>
+        <section class="editorial-row">
+          <div class="editorial-meta">
+            <div class="editorial-title-line">
+              <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="5.7" y1="5.7" x2="18.3" y2="18.3"></line>
+              </svg>
+              <h2>Chặn Domain & Whitelist</h2>
+              <button type="button" class="help-btn" aria-label="Giải thích Chặn Domain & Whitelist" aria-expanded="false" aria-controls="help-domain-block">?</button>
+            </div>
+            <p id="help-domain-block" class="help-note" hidden>Hỗ trợ domain thường, wildcard subdomain (<code>*.example.com</code>), đường dẫn (<code>youtube.com/shorts*</code>) và cả iframe nhúng. Bạn có thể chọn phạm vi (Luôn / Giờ làm việc / Strict Focus) và URL chuyển hướng tùy chọn. Dùng Whitelist để mở ngoại lệ subdomain hoặc path cụ thể.</p>
           </div>
-          <div id="github-contrib-grid" class="contrib-calendar-grid">
-            <!-- Dynamically Populated Pastel Squares -->
+          <div class="editorial-body">
+            <div class="subgroup">
+              <div class="subgroup-head">
+                <h3 class="subgroup-title">Domain / URL Pattern bị chặn <span id="blocked-count" class="count-pill"></span></h3>
+                <button type="button" id="toggle-blocked-visibility-btn" class="privacy-toggle-btn" aria-pressed="false" title="Ẩn/hiện danh sách domain nhạy cảm">
+                  <svg class="icon-eye-off" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                  <svg class="icon-eye" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <span id="toggle-blocked-visibility-label">Ẩn</span>
+                </button>
+              </div>
+              <div class="row row-wrap">
+                <input type="text" id="custom-domain-input" class="input input-mono" placeholder="vd: reddit.com, youtube.com/shorts*, facebook.com/reel*">
+                <select id="custom-rule-scope" class="input select-sm" aria-label="Phạm vi chặn">
+                  <option value="always">Luôn luôn</option>
+                  <option value="work">Giờ làm việc</option>
+                  <option value="strict">Strict Focus</option>
+                </select>
+                <button id="add-custom-domain-btn" class="btn btn-primary">Thêm</button>
+              </div>
+              <div class="row row-redirect">
+                <input type="url" id="custom-rule-redirect" class="input input-sm input-mono" placeholder="Redirect tùy chọn khi chặn (vd: https://docs.google.com)">
+              </div>
+              <div id="custom-domain-list" class="tag-list"></div>
+            </div>
+
+            <div class="subgroup subgroup-sep">
+              <h3 class="subgroup-title">Whitelist (Subdomain / Path) <span id="whitelist-count" class="count-pill"></span></h3>
+              <div class="row">
+                <input type="text" id="active-subdomain-input" class="input input-mono" placeholder="vd: studio.tiktok.com, facebook.com/messages">
+                <button id="add-active-subdomain-btn" class="btn btn-primary">Thêm ngoại lệ</button>
+              </div>
+              <div id="active-subdomain-list" class="tag-list"></div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <section class="editorial-row">
+          <div class="editorial-meta">
+            <div class="editorial-title-line">
+              <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 22h14M5 2h14"></path>
+                <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path>
+                <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path>
+              </svg>
+              <h2>Daily Quota</h2>
+              <button type="button" class="help-btn" aria-label="Giải thích Daily Quota" aria-expanded="false" aria-controls="help-daily-quota">?</button>
+              <span id="quota-count" class="count-pill"></span>
+              <span id="quota-lock-badge" class="badge badge-warn" hidden></span>
+            </div>
+            <p id="help-daily-quota" class="help-note" hidden>Đặt số phút tối đa mỗi ngày cho từng domain — hết giờ sẽ tự động chặn và làm mới lúc 00:00. Khi đang khóa tới 00:00, bạn vẫn có thể thêm domain mới hoặc giảm phút, chỉ khóa thao tác xóa và tăng phút.</p>
+          </div>
+          <div class="editorial-body">
+            <div class="row">
+              <input type="text" id="quota-domain-input" class="input input-mono" placeholder="vd: reddit.com">
+              <input type="number" id="quota-mins-input" class="input input-num input-mono" placeholder="Phút" min="1" max="1440">
+              <label class="checkbox-label">
+                <input type="checkbox" id="quota-lock-toggle" checked>
+                <span>Khóa tới 00:00</span>
+              </label>
+              <button id="add-quota-btn" class="btn btn-primary">Lưu</button>
+            </div>
+            <div class="quota-chips" role="group" aria-label="Gợi ý nền tảng phổ biến">
+              <button type="button" class="quota-chip" data-domain="facebook.com">Facebook</button>
+              <button type="button" class="quota-chip" data-domain="youtube.com">YouTube</button>
+              <button type="button" class="quota-chip" data-domain="tiktok.com">TikTok</button>
+              <button type="button" class="quota-chip" data-domain="instagram.com">Instagram</button>
+              <button type="button" class="quota-chip" data-domain="threads.net">Threads</button>
+              <button type="button" class="quota-chip" data-domain="x.com">X</button>
+            </div>
+            <div id="quota-list-container" class="tag-list"></div>
+          </div>
+        </section>
+
+        <section class="editorial-row">
+          <div class="editorial-meta">
+            <div class="editorial-title-line">
+              <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15.5 14"></polyline>
+              </svg>
+              <h2>Work Schedule</h2>
+              <button type="button" class="help-btn" aria-label="Giải thích Work Schedule" aria-expanded="false" aria-controls="help-work-schedule">?</button>
+            </div>
+            <p id="help-work-schedule" class="help-note" hidden>Tự động kích hoạt các quy tắc chặn có phạm vi <strong>Giờ làm việc</strong> trong khung giờ đã chọn mỗi ngày. Có thể bật/tắt nhanh ngay từ Popup extension.</p>
+          </div>
+          <div class="editorial-body">
+            <div class="row schedule-row">
+              <label class="switch" for="schedule-enable-switch">
+                <input type="checkbox" id="schedule-enable-switch" aria-label="Bật lịch làm việc">
+                <span class="slider"></span>
+              </label>
+              <label class="time-field">
+                <span>Từ</span>
+                <input type="time" id="sched-start" class="input input-time input-mono" value="08:00">
+              </label>
+              <label class="time-field">
+                <span>Đến</span>
+                <input type="time" id="sched-end" class="input input-time input-mono" value="17:00">
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="editorial-row">
+          <div class="editorial-meta editorial-meta-split">
+            <div class="editorial-meta-copy">
+              <div class="editorial-title-line">
+                <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+                <h2>Zapped Selectors</h2>
+                <button type="button" class="help-btn" aria-label="Giải thích Zapped Selectors" aria-expanded="false" aria-controls="help-zapped">?</button>
+                <span id="zapped-count" class="count-pill"></span>
+              </div>
+              <p id="help-zapped" class="help-note" hidden>Danh sách các CSS selector đã ẩn thủ công trên trang web bằng công cụ Zapper (phím tắt <code>Alt+Z</code> hoặc nút trong Popup).</p>
+            </div>
+            <button id="clear-all-zapped" class="btn btn-ghost editorial-action">Xóa tất cả</button>
+          </div>
+          <div class="editorial-body">
+            <div id="zapped-list-container" class="zapped-list"></div>
+          </div>
+        </section>
+      </div>
     </main>
 
-    <!-- TAB 3: Unified Configuration Tab -->
-    <main id="tab-config" class="tab-content">
-      <section class="config-card">
-        <!-- Section 1: Default Platform Feed Switches -->
-        <div style="display:flex; align-items:center; justify-content:space-between;">
-          <h3 id="i18n-cfg-platforms-title">⚙️ Tùy Chỉnh Bật/Tắt Bảng Tin Nền Tảng Mặc Định</h3>
-          <div id="strict-lock-badge" class="strict-lock-badge" style="display:none;">
-            🔒 STRICT FOCUS LOCK ACTIVE
+    <!-- Tab 2: Wellbeing Bar Chart & Stats Table (Week / Month Timeline) -->
+    <main id="tab-analytics" class="tab-panel active">
+      <section class="kpi-strip" aria-label="Tổng quan thời gian">
+        <div class="kpi-item">
+          <span class="kpi-label">Hôm nay</span>
+          <span id="stat-today" class="kpi-value">0s</span>
+        </div>
+        <div class="kpi-item">
+          <span id="stat-period-label" class="kpi-label">Tổng tuần này</span>
+          <span id="stat-week" class="kpi-value">0s</span>
+        </div>
+      </section>
+
+      <section class="chart-section">
+        <div class="card-head card-head-wrap">
+          <div class="timeline-controls">
+            <div class="segmented" role="group" aria-label="Chọn chế độ thời gian">
+              <button class="seg-btn active" id="mode-week-btn" data-mode="week">Tuần</button>
+              <button class="seg-btn" id="mode-month-btn" data-mode="month">Tháng</button>
+            </div>
+            <div class="period-nav">
+              <button id="period-prev-btn" class="nav-btn" aria-label="Kỳ trước">‹</button>
+              <span id="period-range-label" class="period-label">--</span>
+              <button id="period-next-btn" class="nav-btn" aria-label="Kỳ sau">›</button>
+            </div>
+          </div>
+          <span id="wellbeing-selected-label" class="wellbeing-meta">Hôm nay</span>
+        </div>
+        <div class="wellbeing-chart" role="img" aria-label="Biểu đồ cột thời gian sử dụng">
+          <div class="wellbeing-plot">
+            <div id="wellbeing-bars" class="wellbeing-bars"></div>
+            <div id="wellbeing-days" class="wellbeing-days"></div>
+          </div>
+          <div class="wellbeing-axis-y">
+            <span id="wellbeing-y-max">1h</span>
+            <span id="wellbeing-y-mid">30m</span>
+            <span>0</span>
           </div>
         </div>
-        <p class="section-desc" id="i18n-cfg-platforms-desc">Chỉ ẩn Newsfeed & bài viết gây xao nhãng. Giữ 100% tính
-          năng Chat/Messenger & Tìm kiếm</p>
+      </section>
 
-        <div id="platform-config-list" class="config-list">
-          <div class="config-item">
-            <div class="item-meta">
-              <span class="tag fb">FB</span>
-              <div>
-                <strong id="cfg-label-facebook">Facebook</strong>
-                <p id="i18n-fb-desc">Ẩn Newsfeed & Stories trang chủ, giữ Messenger chat</p>
-              </div>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="cfg-facebook">
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="config-item">
-            <div class="item-meta">
-              <span class="tag yt">YT</span>
-              <div>
-                <strong id="cfg-label-youtube">YouTube</strong>
-                <p id="i18n-yt-desc">Ẩn video đề xuất trang chủ & Shorts, giữ Tìm kiếm</p>
-              </div>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="cfg-youtube">
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="config-item">
-            <div class="item-meta">
-              <span class="tag tt">TT</span>
-              <div>
-                <strong id="cfg-label-tiktok">TikTok</strong>
-                <p id="i18n-tt-desc">Ẩn luồng video tự động cuộn (FYP)</p>
-              </div>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="cfg-tiktok">
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="config-item">
-            <div class="item-meta">
-              <span class="tag ig">IG</span>
-              <div>
-                <strong id="cfg-label-instagram">Instagram</strong>
-                <p id="i18n-ig-desc">Ẩn Timeline trang chủ, giữ Direct Messages (/direct/)</p>
-              </div>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="cfg-instagram">
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="config-item">
-            <div class="item-meta">
-              <span class="tag th">TH</span>
-              <div>
-                <strong id="cfg-label-threads">Threads</strong>
-                <p id="i18n-th-desc">Ẩn toàn bộ bài viết Timeline trang chủ</p>
-              </div>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="cfg-threads">
-              <span class="slider"></span>
-            </label>
+      <section class="analytics-table-section">
+        <div class="card-head card-head-wrap">
+          <h2 id="top-domain-title">Top domain</h2>
+          <div class="segmented">
+            <button class="seg-btn active" data-range="day">Ngày chọn</button>
+            <button class="seg-btn" id="range-period-btn" data-range="period">Cả tuần</button>
           </div>
         </div>
-
-        <!-- Section 2: Strict Focus Mode Lock Config -->
-        <div class="custom-block-section" style="margin-top:24px;">
-          <h3 id="i18n-strict-title">🔒 Chế Độ Tập Trung Cao Độ</h3>
-          <p class="section-desc" id="i18n-strict-desc">
-            Khóa 100% các nút Bật/Tắt Tạm Thời & Danh sách Chặn Tùy Chỉnh trong thời gian thiết lập chống tự phá rào.
-          </p>
-
-          <div class="custom-block-form" style="align-items:center;">
-            <select id="focus-duration-select"
-              style="background:var(--item-bg); color:var(--text-main); border:1px solid var(--card-border); padding:10px 14px; border-radius:8px; font-size:13px;">
-              <option value="25" id="i18n-opt-25">25 Phút (Kỹ thuật Pomodoro)</option>
-              <option value="45" id="i18n-opt-45">45 Phút (Phiên Deep Work)</option>
-              <option value="60" id="i18n-opt-60">60 Phút (Hardcore Focus)</option>
-            </select>
-            <button id="start-strict-focus-btn" class="btn-primary-inline" style="background:#f43f5e; color:#fff;">🚀
-              Kích Hoạt Strict Focus</button>
-          </div>
-        </div>
-
-        <!-- Section 3: Custom Domain Blocker WITH Nested Sub-settings Side-by-Side -->
-        <div class="custom-block-section" style="margin-top:24px;">
-          <h3 id="i18n-custom-block-title">🚫 Chặn Trang Web & Subdomain Tùy Chỉnh</h3>
-          <p class="section-desc" id="i18n-custom-block-desc">
-            Nhập tên miền trang web muốn <strong>Chặn Hẳn Hoàn Toàn</strong> (vd: <code>reddit.com</code> hoặc
-            <code>twitter.com</code>). Tất cả Subdomain của trang cũng sẽ bị dừng hoàn toàn truy cập!
-          </p>
-
-          <div class="custom-block-form">
-            <input type="text" id="custom-domain-input" placeholder="Ví dụ: reddit.com, twitter.com...">
-            <button id="add-custom-domain-btn" class="btn-primary-inline">Thêm Domain Chặn Hẳn</button>
-          </div>
-
-          <div id="custom-domain-list" class="custom-domain-tags">
-            <!-- Dynamically populated custom domain tags -->
-          </div>
-
-          <!-- Active Subdomains & Paths Whitelist (Exception List) -->
-          <div class="active-subdomain-section" style="margin-top:20px; padding-top:16px; border-top:1px dashed var(--card-border);">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
-              <h4 id="i18n-active-subdomain-title" style="margin:0; font-size:14px; color:var(--text-main); display:flex; align-items:center; gap:8px;">
-                <span>✅ Ngoại Lệ Cho Phép (Subdomain & URL Path)</span>
-                <span class="badge" style="background:rgba(52,211,153,0.15); color:#34d399; font-size:11px; padding:2px 8px; border-radius:10px; border:1px solid rgba(52,211,153,0.3);">Whitelist</span>
-              </h4>
-            </div>
-            <p class="section-desc" id="i18n-active-subdomain-desc" style="font-size:12px; margin-bottom:12px;">
-              Nếu bạn đã chặn tên miền gốc (vd: <code>tiktok.com</code>), hãy thêm các Subdomain hoặc Đường dẫn URL làm việc vào đây (vd: <code>studio.tiktok.com</code> hoặc <code>tiktok.com/@kenh-cua-ban</code>) để được phép truy cập bình thường.
-            </p>
-
-            <div class="custom-block-form">
-              <input type="text" id="active-subdomain-input" placeholder="Ví dụ: studio.tiktok.com, tiktok.com/@kenh-cua-ban, facebook.com/messages...">
-              <button id="add-active-subdomain-btn" class="btn-primary-inline" style="background:#10b981; color:#fff;">Thêm Ngoại Lệ Cho Phép</button>
-            </div>
-
-            <div id="active-subdomain-list" class="custom-domain-tags">
-              <!-- Dynamically populated active subdomain tags -->
-            </div>
-          </div>
-
-          <!-- NESTED SUB-SETTINGS CONTAINER (COMPACT BALANCED FLEX GRID) -->
-          <div class="nested-sub-settings">
-            <div class="sub-settings-grid">
-              <!-- Sub-setting 1: Daily Quota Clock Countdown Widget (Compact 1-Line Inputs) -->
-              <div class="sub-setting-card quota-clock-card">
-                <div class="sub-card-header">
-                  <h4 id="i18n-quota-title" style="margin:0; font-size:13px; color:var(--text-main);">
-                    ⏱️ Giới Hạn Thời Gian Sử Dụng Trong Ngày
-                  </h4>
-                  <span id="quota-lock-badge" class="quota-lock-badge" style="display:none;">🔒 Khóa 3 ngày</span>
-                </div>
-
-                <p class="section-desc" id="i18n-quota-desc" style="font-size:11px; margin-top:4px; margin-bottom:8px;">
-                  Đặt ngân sách thời gian tối đa lướt từng domain mỗi ngày. Khi hết giờ tự động Chặn Hẳn 100%!
-                </p>
-
-                <!-- Clock Display Pill Widget -->
-                <div class="clock-display-widget">
-                  <div class="clock-circle">
-                    <span class="clock-icon">⏳</span>
-                    <div class="clock-text">
-                      <span id="quota-clock-timer">--:--:--</span>
-                      <small id="i18n-clock-sub">Ngân sách hôm nay</small>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Compact 1-Line Form: [ Domain ] [ Mins ] [ Save Button ] -->
-                <div class="compact-inline-form">
-                  <input type="text" id="quota-domain-input" placeholder="Domain (vd: reddit.com)"
-                    style="flex:1.5; min-width:120px;">
-                  <input type="number" id="quota-mins-input" placeholder="Phút" min="1" max="1440"
-                    style="width:70px; text-align:center;">
-                  <button id="add-quota-btn" class="btn-primary-inline"
-                    style="flex:1; white-space:nowrap; padding:8px 12px; font-size:12px;">🔒 Lưu & Khóa 3 Ngày</button>
-                </div>
-
-                <div id="quota-list-container" class="custom-domain-tags" style="margin-top:8px;"></div>
-              </div>
-
-              <!-- Sub-setting 2: Work Hours Schedule with Compact Layout -->
-              <div class="sub-setting-card schedule-card">
-                <div class="sub-card-header">
-                  <h4 id="i18n-schedule-title" style="margin:0; font-size:13px; color:var(--text-main);">
-                    📅 Khung Giờ Làm Việc Tự Động
-                  </h4>
-                  <label class="switch">
-                    <input type="checkbox" id="schedule-enable-switch">
-                    <span class="slider"></span>
-                  </label>
-                </div>
-
-                <p class="section-desc" id="i18n-schedule-desc"
-                  style="font-size:11px; margin-top:4px; margin-bottom:8px;">
-                  Tự động kích hoạt tính năng chặn feed trong giờ hành chính.
-                </p>
-
-                <!-- Quick Preset Buttons -->
-                <div class="preset-buttons-group">
-                  <button class="preset-pill" data-start="08:00" data-end="17:00">🏢 08:00 - 17:00</button>
-                  <button class="preset-pill" data-start="09:00" data-end="18:00">💼 09:00 - 18:00</button>
-                </div>
-
-                <!-- Custom Time Picker Selectors -->
-                <div class="custom-time-picker-group" style="margin-top:10px;">
-                  <div class="time-picker-box">
-                    <span class="time-picker-label" id="i18n-time-from">Từ:</span>
-                    <select id="sched-start-h" class="time-select"></select>
-                    <span class="time-colon">:</span>
-                    <select id="sched-start-m" class="time-select"></select>
-                  </div>
-
-                  <div class="time-picker-box">
-                    <span class="time-picker-label" id="i18n-time-to">Đến:</span>
-                    <select id="sched-end-h" class="time-select"></select>
-                    <span class="time-colon">:</span>
-                    <select id="sched-end-m" class="time-select"></select>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Section 4: Zapped Elements Manager -->
-        <div class="custom-block-section" style="margin-top:24px;">
-          <div class="card-header" style="margin-bottom:8px;">
-            <div>
-              <h3 id="i18n-zapped-title">🎯 Bộ Chọn CSS Đã Ẩn Thủ Công</h3>
-              <p class="section-desc" style="margin-bottom:0;" id="i18n-zapped-desc">Các phần tử trang web bạn đã click
-                ẩn trực tiếp bằng công cụ Zapper</p>
-            </div>
-            <button id="clear-all-zapped" class="btn-danger">Xóa Tất Cả Zapped</button>
-          </div>
-
-          <div id="zapped-list-container" class="zapped-grid">
-            <!-- Dynamically populated -->
-          </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Domain</th>
+                <th class="col-time">Thời gian</th>
+                <th class="col-bar">Tỷ lệ</th>
+              </tr>
+            </thead>
+            <tbody id="domain-list-body"></tbody>
+          </table>
         </div>
       </section>
     </main>
   </div>
 
-  <script src="chart_engine.js"></script>
-  <script src="settings.html.js" style="display:none;"></script>
+  <!-- Friction Delay Modal (15s pause before removing block rules/quotas) -->
+  <div id="friction-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="friction-title">
+      <h3 id="friction-title">Tạm dừng 15 giây</h3>
+      <p id="friction-desc" class="desc">Hãy chắc chắn bạn thực sự cần gỡ bỏ quy tắc này.</p>
+      <div class="friction-timer" id="friction-countdown">15s</div>
+      <div class="row modal-actions">
+        <button id="friction-cancel-btn" class="btn btn-primary">Giữ tập trung</button>
+        <button id="friction-confirm-btn" class="btn btn-danger" disabled>Xác nhận gỡ (15s)</button>
+      </div>
+    </div>
+  </div>
+
   <script src="settings.js"></script>
 </body>
 

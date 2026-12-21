@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18211d"/>
+      <stop offset="55%" stop-color="#204437"/>
+      <stop offset="100%" stop-color="#2b6e56"/>
+    </linearGradient>
+    <mask id="aperture-cut">
+      <rect x="0" y="0" width="128" height="128" fill="#ffffff"/>
+      <line x1="28" y1="100" x2="100" y2="28" stroke="#000000" stroke-width="22" stroke-linecap="round"/>
+    </mask>
+    <mask id="dot-cut">
+      <rect x="0" y="0" width="128" height="128" fill="#ffffff"/>
+      <circle cx="64" cy="64" r="12" fill="#000000"/>
+    </mask>
+  </defs>
+
+  <!-- Rounded-square container -->
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="url(#bg)"/>
+  <!-- Subtle inner rim for crispness on light & dark toolbars -->
+  <rect x="3" y="3" width="122" height="122" rx="27" stroke="#4ea885" stroke-opacity="0.25" stroke-width="2"/>
+
+  <!-- Focus aperture ring with clean diagonal cutout gap -->
+  <circle cx="64" cy="64" r="32" stroke="#eceef1" stroke-width="10" mask="url(#aperture-cut)"/>
+
+  <!-- Bold diagonal slash (cut distraction) with subtle center clearance for focus dot -->
+  <line x1="28" y1="100" x2="100" y2="28" stroke="#eceef1" stroke-width="10" stroke-linecap="round" mask="url(#dot-cut)"/>
+
+  <!-- Centered sage focus dot -->
+  <circle cx="64" cy="64" r="7.5" fill="#4ea885"/>
+</svg>

@@ -4,140 +4,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Addiction K1ller Popup</title>
+  <title>Addiction K1ller</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 
 <body data-theme="dark">
-  <div class="popup-container">
-    <!-- Top Bar: Minimalist Logo + Title + Theme Dropdown + Settings Gear -->
-    <header class="header-bar">
+  <div class="popup">
+    <header class="header">
       <div class="brand">
-        <svg class="brand-logo" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          <path d="M12 8v4"/>
-          <circle cx="12" cy="16" r="0.8" fill="currentColor"/>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <defs>
+            <mask id="brand-aperture-cut">
+              <rect x="0" y="0" width="24" height="24" fill="#fff"/>
+              <line x1="4.5" y1="19.5" x2="19.5" y2="4.5" stroke="#000" stroke-width="4.6" stroke-linecap="round"/>
+            </mask>
+            <mask id="brand-dot-cut">
+              <rect x="0" y="0" width="24" height="24" fill="#fff"/>
+              <circle cx="12" cy="12" r="2.7" fill="#000"/>
+            </mask>
+          </defs>
+          <circle cx="12" cy="12" r="7.2" mask="url(#brand-aperture-cut)"/>
+          <line x1="4.5" y1="19.5" x2="19.5" y2="4.5" mask="url(#brand-dot-cut)"/>
+          <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
         </svg>
         <span class="brand-title">ADDICTION K1LLER</span>
       </div>
-
-      <div class="header-actions">
-        <div class="theme-select-wrap">
-          <select id="theme-select" aria-label="Chọn giao diện">
-            <option value="dark">Dark Slate</option>
-            <option value="cappuccino">Warm Macchiato</option>
-            <option value="pink">Sakura Pink</option>
-            <option value="light-white">Light White</option>
-            <option value="gray">Slate Gray</option>
-            <option value="dracula">Dracula</option>
-            <option value="one-dark-pro">One Dark</option>
-            <option value="monokai">Monokai Pro</option>
-            <option value="cyberpunk">Cyberpunk</option>
-            <option value="solarized-dark">Solarized Teal</option>
-          </select>
-          <svg class="chevron-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
-        </div>
-
-        <button id="settings-btn" class="settings-btn" title="Cài đặt & Thống kê" aria-label="Mở Cài Đặt">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-        </button>
-      </div>
+      <button id="settings-btn" class="icon-btn" title="Cài đặt & Thống kê" aria-label="Mở cài đặt">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
     </header>
 
-    <!-- Status Indicator Row: 6px Glowing LED + Status Text + Microcopy -->
     <div class="status-row">
-      <div class="status-indicator monk-active" id="monk-status-badge">
-        <span class="status-led"></span>
-        <span class="status-text" id="monk-status-text">Monk Mode Active</span>
-      </div>
-      <span class="status-microcopy" id="status-microcopy">Clean Focus · 0 Distractions</span>
+      <span class="status-badge monk-active" id="monk-status-badge">
+        <span class="status-dot"></span>
+        <span id="monk-status-text">Sẵn sàng</span>
+      </span>
+      <span class="pass-counter" id="pass-counter" title="Lượt mở gấp còn lại hôm nay" aria-live="polite">3/3 lượt</span>
     </div>
 
-    <!-- Platform List: Single Seamless Flat List with Smooth iOS-style Micro-Toggles -->
-    <main class="platform-list" role="region" aria-label="Danh sách nền tảng chặn">
-      <!-- Facebook -->
-      <div class="platform-row">
-        <div class="platform-meta">
-          <span class="platform-icon fb" aria-hidden="true">f</span>
-          <span class="platform-title" id="label-facebook">Facebook</span>
-          <span class="countdown-badge" id="countdown-facebook" aria-live="polite"></span>
-        </div>
-        <label class="switch" for="facebook">
-          <input type="checkbox" id="facebook" aria-labelledby="label-facebook">
-          <span class="switch-slider"></span>
-        </label>
+    <section class="strict-panel" aria-label="Strict Focus">
+      <div class="strict-label">Strict Focus</div>
+      <div class="strict-controls">
+        <select id="popup-strict-duration" class="strict-select" aria-label="Thời gian Strict Focus">
+          <option value="25">25 phút</option>
+          <option value="45">45 phút</option>
+          <option value="60">60 phút</option>
+        </select>
+        <button id="popup-strict-btn" class="btn-strict">Bật Strict Mode</button>
       </div>
+    </section>
 
-      <!-- YouTube -->
-      <div class="platform-row">
-        <div class="platform-meta">
-          <span class="platform-icon yt" aria-hidden="true">▶</span>
-          <span class="platform-title" id="label-youtube">YouTube</span>
-          <span class="countdown-badge" id="countdown-youtube" aria-live="polite"></span>
-        </div>
-        <label class="switch" for="youtube">
-          <input type="checkbox" id="youtube" aria-labelledby="label-youtube">
-          <span class="switch-slider"></span>
-        </label>
+    <section class="work-panel" aria-label="Work Schedule">
+      <div class="work-meta">
+        <span class="work-label">Work Schedule</span>
+        <span id="popup-work-time" class="work-time">08:00 – 17:00</span>
       </div>
+      <label class="switch" for="popup-work-switch">
+        <input type="checkbox" id="popup-work-switch" aria-label="Bật lịch làm việc">
+        <span class="slider"></span>
+      </label>
+    </section>
 
-      <!-- TikTok -->
-      <div class="platform-row">
-        <div class="platform-meta">
-          <span class="platform-icon tt" aria-hidden="true">d</span>
-          <span class="platform-title" id="label-tiktok">TikTok</span>
-          <span class="countdown-badge" id="countdown-tiktok" aria-live="polite"></span>
-        </div>
-        <label class="switch" for="tiktok">
-          <input type="checkbox" id="tiktok" aria-labelledby="label-tiktok">
-          <span class="switch-slider"></span>
-        </label>
+    <section class="whitelist-panel" aria-label="Whitelist">
+      <div class="whitelist-header">
+        <span class="whitelist-label">Whitelist</span>
+        <span id="popup-whitelist-count" class="whitelist-count"></span>
       </div>
+      <div id="popup-whitelist-list" class="whitelist-scroll"></div>
+    </section>
 
-      <!-- Instagram -->
-      <div class="platform-row">
-        <div class="platform-meta">
-          <span class="platform-icon ig" aria-hidden="true">ig</span>
-          <span class="platform-title" id="label-instagram">Instagram</span>
-          <span class="countdown-badge" id="countdown-instagram" aria-live="polite"></span>
-        </div>
-        <label class="switch" for="instagram">
-          <input type="checkbox" id="instagram" aria-labelledby="label-instagram">
-          <span class="switch-slider"></span>
-        </label>
-      </div>
-
-      <!-- Threads -->
-      <div class="platform-row">
-        <div class="platform-meta">
-          <span class="platform-icon th" aria-hidden="true">@</span>
-          <span class="platform-title" id="label-threads">Threads</span>
-          <span class="countdown-badge" id="countdown-threads" aria-live="polite"></span>
-        </div>
-        <label class="switch" for="threads">
-          <input type="checkbox" id="threads" aria-labelledby="label-threads">
-          <span class="switch-slider"></span>
-        </label>
-      </div>
-    </main>
-
-    <div class="section-divider" role="separator"></div>
-
-    <!-- Zapper Mask Section: Primary Modern Accent Button + Microcopy + Ghost Text Button -->
-    <footer class="zapper-section">
-      <button id="inspect-btn" class="btn-zapper" title="Che vùng gây xao nhãng trên trang web (Alt+Z)">
-        <span class="btn-zapper-label">🎯 Bật Zapper (Che Lớp Phủ)</span>
-        <kbd class="hotkey-badge">Alt+Z</kbd>
+    <footer class="actions">
+      <button id="inspect-btn" class="btn-primary" title="Ẩn phần tử gây xao nhãng trên trang (Alt+Z)">
+        <span id="inspect-label">Ẩn phần tử (Zapper)</span>
+        <kbd class="kbd">Alt+Z</kbd>
       </button>
-      <p class="zapper-hint">Giữ nguyên cấu trúc web, che nội dung gây xao nhãng</p>
-      <button id="reset-zapped-btn" class="btn-restore" title="Khôi phục các vùng đã che trên trang web">
-        Khôi phục vùng đã che
-      </button>
+      <button id="reset-zapped-btn" class="btn-link">Khôi phục vùng đã ẩn</button>
     </footer>
   </div>
 

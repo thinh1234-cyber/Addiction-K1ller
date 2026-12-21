@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Addiction K1ller — Focus &amp; Distraction Blocker</title>
+  <meta name="description" content="Minimal, local-first Chrome Extension (Manifest V3) for cutting web distractions and building daily focus discipline." />
+  <meta name="theme-color" content="#2b6e56" />
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon128.png" />
+  <meta property="og:title" content="Addiction K1ller" />
+  <meta property="og:description" content="Minimal, local-first Chrome Extension (Manifest V3) for cutting web distractions and building daily focus discipline." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Addiction K1ller">
+        <img src="./assets/logo.svg" alt="Addiction K1ller logo" width="30" height="30" />
+        <span class="brand-name">Addiction K1ller</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#workflow" data-i18n="nav.workflow">Workflow</a>
+        <a href="#install" data-i18n="nav.install">Install</a>
+        <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
+        <a href="https://github.com/thinh1234-cyber/Addiction-K1ller" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="en" class="lang-btn active">EN</button>
+          <button type="button" data-lang="vi" class="lang-btn">VI</button>
+        </div>
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle theme">
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="dot"></span>
+            <span data-i18n="hero.badge">Chrome Extension · Manifest V3 · v2.2.0</span>
+          </div>
+          <h1 data-i18n="hero.title">Quiet focus without the clutter.</h1>
+          <p class="hero-lead" data-i18n="hero.subtitle">
+            Block distracting sites, URL paths, and embedded iframes at the network layer—while keeping work links, daily quotas, and usage insights strictly local.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#install" data-i18n="hero.ctaInstall">Install Unpacked</a>
+            <a class="btn btn-secondary" href="https://github.com/thinh1234-cyber/Addiction-K1ller" target="_blank" rel="noopener" data-i18n="hero.ctaGithub">View on GitHub</a>
+          </div>
+          <dl class="hero-specs">
+            <div>
+              <dt data-i18n="spec.storage">Storage</dt>
+              <dd data-i18n="spec.storageVal">100% Local</dd>
+            </div>
+            <div>
+              <dt data-i18n="spec.engine">Blocking</dt>
+              <dd>declarativeNetRequest</dd>
+            </div>
+            <div>
+              <dt data-i18n="spec.shortcut">Zapper</dt>
+              <dd>Alt + Z</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="instrument-preview" aria-label="Extension preview">
+          <div class="mock-card">
+            <div class="mock-header">
+              <div class="mock-brand">
+                <img src="./assets/logo.svg" alt="" width="20" height="20" />
+                <span>Addiction K1ller</span>
+              </div>
+              <span class="mock-pill" data-i18n="mock.status">Ready · 3/3 passes</span>
+            </div>
+
+            <div class="mock-chart-box">
+              <div class="mock-chart-head">
+                <span data-i18n="mock.chartTitle">Weekly overview</span>
+                <span class="mono accent">2h 40m</span>
+              </div>
+              <div class="mock-bars" aria-hidden="true">
+                <div class="mbar" style="--h: 34%"><span>T2</span></div>
+                <div class="mbar" style="--h: 58%"><span>T3</span></div>
+                <div class="mbar" style="--h: 42%"><span>T4</span></div>
+                <div class="mbar" style="--h: 82%"><span>T5</span></div>
+                <div class="mbar" style="--h: 48%"><span>T6</span></div>
+                <div class="mbar is-today" style="--h: 64%"><span>T7</span></div>
+                <div class="mbar" style="--h: 22%"><span>CN</span></div>
+              </div>
+            </div>
+
+            <div class="mock-rows">
+              <div class="mock-row">
+                <span class="mono">google.com</span>
+                <span class="mock-sub">gemini · one · docs</span>
+              </div>
+              <div class="mock-row">
+                <span data-i18n="mock.blockedLabel">Blocked rules</span>
+                <span class="mock-mask" data-i18n="mock.hiddenVal">Hidden · 7 rules</span>
+              </div>
+              <div class="mock-row">
+                <span data-i18n="mock.quotaLabel">Daily Quota</span>
+                <span class="mono warn">instagram · 12/30m</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="features.title">Built for real daily discipline</h2>
+          <p data-i18n="features.subtitle">Every control is designed to reduce impulse switching without getting in the way of urgent work.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <h3 data-i18n="f1.title">Network-level URL blocking</h3>
+            <p data-i18n="f1.body">Match plain domains, wildcard subdomains (*.example.com), path patterns (youtube.com/shorts*), SPA navigation, and embedded iframes.</p>
+          </article>
+
+          <article class="feature-card">
+            <h3 data-i18n="f2.title">Rule profiles &amp; Whitelist</h3>
+            <p data-i18n="f2.body">Assign rules to Always, Work Schedule, or Strict Focus. Keep essential pages reachable and launch them directly from the Popup list.</p>
+          </article>
+
+          <article class="feature-card">
+            <h3 data-i18n="f3.title">Daily Quota with midnight lock</h3>
+            <p data-i18n="f3.body">Set per-domain minute budgets with 6 quick presets. While locked until 00:00, you can add new limits or tighten them—never delete or raise.</p>
+          </article>
+
+          <article class="feature-card">
+            <h3 data-i18n="f4.title">Emergency Pass</h3>
+            <p data-i18n="f4.body">When something urgent comes up, spend one daily pass right from the blocked screen for instant timed access. Config locks for 7 days.</p>
+          </article>
+
+          <article class="feature-card">
+            <h3 data-i18n="f5.title">Wellbeing &amp; Subdomain Tree</h3>
+            <p data-i18n="f5.body">Switch between chronological Week and Month bar charts, then expand root domains like google.com to inspect each subdomain separately.</p>
+          </article>
+
+          <article class="feature-card">
+            <h3 data-i18n="f6.title">Privacy mask &amp; Zapper</h3>
+            <p data-i18n="f6.body">Hide sensitive blocked domains with a single click when sharing your screen, and collapse noisy page sections using Alt+Z.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="workflow">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="workflow.title">How a focused day runs</h2>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-num">01</span>
+            <h3 data-i18n="s1.title">Set rules &amp; quotas</h3>
+            <p data-i18n="s1.body">Block distracting domains or paths, add work exceptions to Whitelist, and pick daily minute budgets.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">02</span>
+            <h3 data-i18n="s2.title">Work from the Popup</h3>
+            <p data-i18n="s2.body">Start Strict Focus (25/45/60m), toggle Work Schedule, jump to Whitelist links, or zap clutter with Alt+Z.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">03</span>
+            <h3 data-i18n="s3.title">Review &amp; adjust</h3>
+            <p data-i18n="s3.body">Settings opens directly on Statistics so you see where your time actually went before touching any rules.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="container install-grid">
+        <div>
+          <h2 data-i18n="install.title">Install in under a minute</h2>
+          <p class="section-desc" data-i18n="install.subtitle">Compatible with Chrome, Brave, Edge, and other Chromium browsers supporting Manifest V3.</p>
+          <div class="code-box">
+            <code>git clone https://github.com/thinh1234-cyber/Addiction-K1ller.git</code>
+            <button type="button" id="copy-clone-btn" class="copy-btn" data-i18n="install.copy">Copy</button>
+          </div>
+        </div>
+
+        <ol class="install-steps">
+          <li data-i18n="i1">Open <code>chrome://extensions/</code> in your browser.</li>
+          <li data-i18n="i2">Toggle <strong>Developer mode</strong> in the top-right corner.</li>
+          <li data-i18n="i3">Click <strong>Load unpacked</strong> and choose the cloned repository folder.</li>
+          <li data-i18n="i4">Pin the extension and enable <strong>Allow in Incognito</strong> under Details if needed.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="privacy">
+      <div class="container privacy-grid">
+        <div class="privacy-copy">
+          <h2 data-i18n="privacy.title">Private by default</h2>
+          <p data-i18n="privacy.body">Addiction K1ller has no backend, no accounts, and no telemetry. Every rule, quota, zapped selector, and browsing duration stays strictly inside your browser's local storage.</p>
+        </div>
+        <ul class="privacy-list">
+          <li data-i18n="p1">No external analytics or tracking requests</li>
+          <li data-i18n="p2">No cloud sync or remote code execution</li>
+          <li data-i18n="p3">One-click privacy mask for sensitive blocked domains</li>
+          <li data-i18n="p4">15-second friction delay before deleting block rules or quotas</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./assets/logo.svg" alt="" width="20" height="20" />
+        <span>Addiction K1ller · v2.2.0</span>
+      </div>
+      <div class="footer-links">
+        <span data-i18n="footer.credit">Built by Kyle</span>
+        <a href="https://github.com/thinh1234-cyber/Addiction-K1ller" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
