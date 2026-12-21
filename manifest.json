@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Addiction K1ller - Feed & Distraction Blocker",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "description": "Block distracting news feeds and custom websites while keeping Chat, Search, and Messages intact. Includes Zapper element hider and daily focus quotas.",
   "permissions": [
     "storage",

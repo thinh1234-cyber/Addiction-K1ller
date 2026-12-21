@@ -4,7 +4,7 @@ const TRANSLATIONS = {
     'nav.workflow': 'Workflow',
     'nav.install': 'Install',
     'nav.privacy': 'Privacy',
-    'hero.badge': 'Chrome Extension · Manifest V3 · v2.2.0',
+    'hero.badge': 'Chrome Extension · Manifest V3 · v3.0.0',
     'hero.title': 'Quiet focus without the clutter.',
     'hero.subtitle': 'Block distracting sites, URL paths, and embedded iframes at the network layer—while keeping work links, daily quotas, and usage insights strictly local.',
     'hero.ctaInstall': 'Install Unpacked',
@@ -60,7 +60,7 @@ const TRANSLATIONS = {
     'nav.workflow': 'Quy trình',
     'nav.install': 'Cài đặt',
     'nav.privacy': 'Riêng tư',
-    'hero.badge': 'Chrome Extension · Manifest V3 · v2.2.0',
+    'hero.badge': 'Chrome Extension · Manifest V3 · v3.0.0',
     'hero.title': 'Tập trung gọn gàng, không xao nhãng.',
     'hero.subtitle': 'Chặn website, đường dẫn và iframe gây mất tập trung ngay ở tầng mạng—giữ lại link công việc, hạn mức ngày và thống kê hoàn toàn local.',
     'hero.ctaInstall': 'Cài đặt nhanh',
@@ -176,3 +176,60 @@ if (copyBtn) {
 
 applyTheme(currentTheme);
 applyLang(currentLang);
+
+// --------------------------------------------------------------------------
+// Subtle Motion: scroll progress bar + scroll-reveal observer
+// --------------------------------------------------------------------------
+const scrollProgress = document.querySelector('.scroll-progress');
+if (scrollProgress) {
+  let ticking = false;
+  const updateProgress = () => {
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    scrollProgress.style.transform = `scaleX(${pct})`;
+    ticking = false;
+  };
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(updateProgress);
+    }
+  }, { passive: true });
+  updateProgress();
+}
+
+const revealTargets = document.querySelectorAll(
+  '.section-head, .feature-card, .step-card, .install-grid > div, .install-steps li, .privacy-copy, .privacy-list li'
+);
+
+if (revealTargets.length > 0) {
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  revealTargets.forEach((el, idx) => {
+    el.classList.add('reveal');
+    const staggerGroup = el.closest('.feature-grid, .steps-grid, .install-steps, .privacy-list');
+    if (staggerGroup) {
+      const siblingIdx = Array.from(staggerGroup.children).indexOf(el);
+      if (siblingIdx >= 0) {
+        el.style.setProperty('--delay', `${Math.min(siblingIdx * 65, 390)}ms`);
+      }
+    } else if (idx === 0) {
+      el.style.setProperty('--delay', '0ms');
+    }
+  });
+
+  if (prefersReduced || !('IntersectionObserver' in window)) {
+    revealTargets.forEach((el) => el.classList.add('is-visible'));
+  } else {
+    const observer = new IntersectionObserver((entries, obs) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
+
+    revealTargets.forEach((el) => observer.observe(el));
+  }
+}

@@ -6,7 +6,7 @@
 
 **Minimal, local-first Chrome Extension (Manifest V3) for cutting web distractions and building daily focus discipline.**
 
-[![Version](https://img.shields.io/badge/Version-2.2.0-2b6e56)](manifest.json)
+[![Version](https://img.shields.io/badge/Version-3.0.0-2b6e56)](manifest.json)
 [![Platform](https://img.shields.io/badge/Platform-Chrome%20%7C%20Brave%20%7C%20Edge-1f2937)](#install)
 [![Manifest](https://img.shields.io/badge/Manifest-V3-4ea885)](manifest.json)
 [![Website](https://img.shields.io/badge/Website-github.io-2b6e56)](https://thinh1234-cyber.github.io/Addiction-K1ller/)
