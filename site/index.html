@@ -18,7 +18,7 @@
     <div class="scroll-progress" aria-hidden="true"></div>
     <div class="container header-inner">
       <a class="brand" href="#top" aria-label="Addiction K1ller">
-        <img src="./assets/logo.svg" alt="Addiction K1ller logo" width="30" height="30" />
+        <img src="./assets/logo.svg" alt="Addiction K1ller logo" width="28" height="28" />
         <span class="brand-name">Addiction K1ller</span>
       </a>
 
@@ -31,7 +31,8 @@
       </nav>
 
       <div class="header-actions">
-        <div class="lang-switch" role="group" aria-label="Language">
+        <div class="lang-switch" role="group" aria-label="Language" data-active="en">
+          <span class="lang-indicator" aria-hidden="true"></span>
           <button type="button" data-lang="en" class="lang-btn active">EN</button>
           <button type="button" data-lang="vi" class="lang-btn">VI</button>
         </div>
@@ -52,22 +53,19 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <div class="eyebrow">
-            <span class="dot"></span>
-            <span data-i18n="hero.badge">Chrome Extension · Manifest V3 · v3.0.0</span>
-          </div>
+          <p class="hero-version" data-i18n="hero.version">Chrome Extension (Manifest V3) — v3.0.0</p>
           <h1 data-i18n="hero.title">Quiet focus without the clutter.</h1>
           <p class="hero-lead" data-i18n="hero.subtitle">
-            Block distracting sites, URL paths, and embedded iframes at the network layer—while keeping work links, daily quotas, and usage insights strictly local.
+            Block distracting sites, URL paths, and embedded iframes at the network layer while keeping work links, daily quotas, and usage insights strictly local.
           </p>
           <div class="hero-cta">
-            <a class="btn btn-primary" href="#install" data-i18n="hero.ctaInstall">Install Unpacked</a>
+            <a class="btn btn-primary" href="#install" data-i18n="hero.ctaInstall">Install unpacked</a>
             <a class="btn btn-secondary" href="https://github.com/thinh1234-cyber/Addiction-K1ller" target="_blank" rel="noopener" data-i18n="hero.ctaGithub">View on GitHub</a>
           </div>
           <dl class="hero-specs">
             <div>
               <dt data-i18n="spec.storage">Storage</dt>
-              <dd data-i18n="spec.storageVal">100% Local</dd>
+              <dd data-i18n="spec.storageVal">100% local</dd>
             </div>
             <div>
               <dt data-i18n="spec.engine">Blocking</dt>
@@ -80,46 +78,78 @@
           </dl>
         </div>
 
-        <div class="instrument-preview" aria-label="Extension preview">
-          <div class="mock-card">
+        <!-- Single signature interactive moment -->
+        <div class="instrument-preview" aria-label="Interactive extension preview">
+          <div class="mock-card" id="mock-instrument">
             <div class="mock-header">
               <div class="mock-brand">
-                <img src="./assets/logo.svg" alt="" width="20" height="20" />
+                <img src="./assets/logo.svg" alt="" width="18" height="18" />
                 <span>Addiction K1ller</span>
               </div>
-              <span class="mock-pill" data-i18n="mock.status">Ready · 3/3 passes</span>
+              <span class="mock-status" data-i18n="mock.status">3/3 passes left</span>
             </div>
 
             <div class="mock-chart-box">
               <div class="mock-chart-head">
-                <span data-i18n="mock.chartTitle">Weekly overview</span>
-                <span class="mono accent">2h 40m</span>
+                <span id="mock-selected-day" data-i18n="mock.selectedDefault">Saturday</span>
+                <span id="mock-selected-time" class="mono accent tabular">2h 40m</span>
               </div>
-              <div class="mock-bars" aria-hidden="true">
-                <div class="mbar" style="--h: 34%"><span>T2</span></div>
-                <div class="mbar" style="--h: 58%"><span>T3</span></div>
-                <div class="mbar" style="--h: 42%"><span>T4</span></div>
-                <div class="mbar" style="--h: 82%"><span>T5</span></div>
-                <div class="mbar" style="--h: 48%"><span>T6</span></div>
-                <div class="mbar is-today" style="--h: 64%"><span>T7</span></div>
-                <div class="mbar" style="--h: 22%"><span>CN</span></div>
+              <div class="mock-bars" id="mock-bars" role="group" aria-label="Weekly usage preview">
+                <button type="button" class="mbar" data-idx="0" style="--h: 34%"><span>T2</span></button>
+                <button type="button" class="mbar" data-idx="1" style="--h: 58%"><span>T3</span></button>
+                <button type="button" class="mbar" data-idx="2" style="--h: 42%"><span>T4</span></button>
+                <button type="button" class="mbar" data-idx="3" style="--h: 82%"><span>T5</span></button>
+                <button type="button" class="mbar" data-idx="4" style="--h: 48%"><span>T6</span></button>
+                <button type="button" class="mbar is-selected" data-idx="5" style="--h: 64%" aria-pressed="true"><span>T7</span></button>
+                <button type="button" class="mbar" data-idx="6" style="--h: 22%"><span>CN</span></button>
               </div>
             </div>
 
             <div class="mock-rows">
-              <div class="mock-row">
-                <span class="mono">google.com</span>
-                <span class="mock-sub">gemini · one · docs</span>
+              <div class="mock-tree-wrap">
+                <button type="button" class="mock-row mock-row-btn" id="mock-tree-toggle" aria-expanded="false" aria-controls="mock-tree-body">
+                  <span class="mock-tree-label">
+                    <span class="mock-chevron" aria-hidden="true">▸</span>
+                    <span class="mono">google.com</span>
+                  </span>
+                  <span class="mono muted tabular">1h 12m</span>
+                </button>
+                <div class="mock-accordion" id="mock-tree-body">
+                  <div class="mock-accordion-inner">
+                    <div class="mock-sub-row">
+                      <span class="mono">gemini.google.com</span>
+                      <div class="mock-sub-meter"><span style="width: 54%"></span></div>
+                      <span class="mono muted tabular">39m</span>
+                    </div>
+                    <div class="mock-sub-row">
+                      <span class="mono">docs.google.com</span>
+                      <div class="mock-sub-meter"><span style="width: 31%"></span></div>
+                      <span class="mono muted tabular">22m</span>
+                    </div>
+                    <div class="mock-sub-row">
+                      <span class="mono">one.google.com</span>
+                      <div class="mock-sub-meter"><span style="width: 15%"></span></div>
+                      <span class="mono muted tabular">11m</span>
+                    </div>
+                  </div>
+                </div>
               </div>
+
               <div class="mock-row">
                 <span data-i18n="mock.blockedLabel">Blocked rules</span>
-                <span class="mock-mask" data-i18n="mock.hiddenVal">Hidden · 7 rules</span>
+                <button type="button" class="mock-privacy-btn" id="mock-privacy-toggle" aria-pressed="true">
+                  <span id="mock-privacy-value" class="mono">Hidden (7)</span>
+                  <span class="mock-privacy-action" id="mock-privacy-action">Show</span>
+                </button>
               </div>
+
               <div class="mock-row">
                 <span data-i18n="mock.quotaLabel">Daily Quota</span>
-                <span class="mono warn">instagram · 12/30m</span>
+                <span class="mono warn tabular">instagram.com 12/30m</span>
               </div>
             </div>
+
+            <p class="mock-hint" data-i18n="mock.hint">Try clicking a bar, google.com, or Hide/Show.</p>
           </div>
         </div>
       </div>
@@ -129,36 +159,36 @@
       <div class="container">
         <div class="section-head">
           <h2 data-i18n="features.title">Built for real daily discipline</h2>
-          <p data-i18n="features.subtitle">Every control is designed to reduce impulse switching without getting in the way of urgent work.</p>
+          <p data-i18n="features.subtitle">Every control reduces impulse switching without getting in the way of urgent work.</p>
         </div>
 
         <div class="feature-grid">
-          <article class="feature-card">
+          <article class="feature-cell">
             <h3 data-i18n="f1.title">Network-level URL blocking</h3>
             <p data-i18n="f1.body">Match plain domains, wildcard subdomains (*.example.com), path patterns (youtube.com/shorts*), SPA navigation, and embedded iframes.</p>
           </article>
 
-          <article class="feature-card">
+          <article class="feature-cell">
             <h3 data-i18n="f2.title">Rule profiles &amp; Whitelist</h3>
             <p data-i18n="f2.body">Assign rules to Always, Work Schedule, or Strict Focus. Keep essential pages reachable and launch them directly from the Popup list.</p>
           </article>
 
-          <article class="feature-card">
+          <article class="feature-cell">
             <h3 data-i18n="f3.title">Daily Quota with midnight lock</h3>
             <p data-i18n="f3.body">Set per-domain minute budgets with 6 quick presets. While locked until 00:00, you can add new limits or tighten them—never delete or raise.</p>
           </article>
 
-          <article class="feature-card">
+          <article class="feature-cell">
             <h3 data-i18n="f4.title">Emergency Pass</h3>
             <p data-i18n="f4.body">When something urgent comes up, spend one daily pass right from the blocked screen for instant timed access. Config locks for 7 days.</p>
           </article>
 
-          <article class="feature-card">
+          <article class="feature-cell">
             <h3 data-i18n="f5.title">Wellbeing &amp; Subdomain Tree</h3>
             <p data-i18n="f5.body">Switch between chronological Week and Month bar charts, then expand root domains like google.com to inspect each subdomain separately.</p>
           </article>
 
-          <article class="feature-card">
+          <article class="feature-cell">
             <h3 data-i18n="f6.title">Privacy mask &amp; Zapper</h3>
             <p data-i18n="f6.body">Hide sensitive blocked domains with a single click when sharing your screen, and collapse noisy page sections using Alt+Z.</p>
           </article>
@@ -172,23 +202,23 @@
           <h2 data-i18n="workflow.title">How a focused day runs</h2>
         </div>
 
-        <div class="steps-grid">
-          <div class="step-card">
-            <span class="step-num">01</span>
+        <ol class="steps-grid">
+          <li class="step-item">
+            <span class="step-num tabular">1</span>
             <h3 data-i18n="s1.title">Set rules &amp; quotas</h3>
             <p data-i18n="s1.body">Block distracting domains or paths, add work exceptions to Whitelist, and pick daily minute budgets.</p>
-          </div>
-          <div class="step-card">
-            <span class="step-num">02</span>
+          </li>
+          <li class="step-item">
+            <span class="step-num tabular">2</span>
             <h3 data-i18n="s2.title">Work from the Popup</h3>
             <p data-i18n="s2.body">Start Strict Focus (25/45/60m), toggle Work Schedule, jump to Whitelist links, or zap clutter with Alt+Z.</p>
-          </div>
-          <div class="step-card">
-            <span class="step-num">03</span>
+          </li>
+          <li class="step-item">
+            <span class="step-num tabular">3</span>
             <h3 data-i18n="s3.title">Review &amp; adjust</h3>
             <p data-i18n="s3.body">Settings opens directly on Statistics so you see where your time actually went before touching any rules.</p>
-          </div>
-        </div>
+          </li>
+        </ol>
       </div>
     </section>
 
@@ -231,8 +261,8 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <img src="./assets/logo.svg" alt="" width="20" height="20" />
-        <span>Addiction K1ller · v3.0.0</span>
+        <img src="./assets/logo.svg" alt="" width="18" height="18" />
+        <span>Addiction K1ller v3.0.0</span>
       </div>
       <div class="footer-links">
         <span data-i18n="footer.credit">Built by Kyle</span>

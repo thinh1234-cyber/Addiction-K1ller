@@ -4,22 +4,26 @@ const TRANSLATIONS = {
     'nav.workflow': 'Workflow',
     'nav.install': 'Install',
     'nav.privacy': 'Privacy',
-    'hero.badge': 'Chrome Extension · Manifest V3 · v3.0.0',
+    'hero.version': 'Chrome Extension (Manifest V3) — v3.0.0',
     'hero.title': 'Quiet focus without the clutter.',
-    'hero.subtitle': 'Block distracting sites, URL paths, and embedded iframes at the network layer—while keeping work links, daily quotas, and usage insights strictly local.',
-    'hero.ctaInstall': 'Install Unpacked',
+    'hero.subtitle': 'Block distracting sites, URL paths, and embedded iframes at the network layer while keeping work links, daily quotas, and usage insights strictly local.',
+    'hero.ctaInstall': 'Install unpacked',
     'hero.ctaGithub': 'View on GitHub',
     'spec.storage': 'Storage',
-    'spec.storageVal': '100% Local',
+    'spec.storageVal': '100% local',
     'spec.engine': 'Blocking',
     'spec.shortcut': 'Zapper',
-    'mock.status': 'Ready · 3/3 passes',
-    'mock.chartTitle': 'Weekly overview',
+    'mock.status': '3/3 passes left',
+    'mock.selectedDefault': 'Saturday',
     'mock.blockedLabel': 'Blocked rules',
-    'mock.hiddenVal': 'Hidden · 7 rules',
     'mock.quotaLabel': 'Daily Quota',
+    'mock.hint': 'Try clicking a bar, google.com, or Hide/Show.',
+    'mock.hiddenVal': 'Hidden (7)',
+    'mock.shownVal': 'x.com, tiktok.com +5',
+    'mock.show': 'Show',
+    'mock.hide': 'Hide',
     'features.title': 'Built for real daily discipline',
-    'features.subtitle': 'Every control is designed to reduce impulse switching without getting in the way of urgent work.',
+    'features.subtitle': 'Every control reduces impulse switching without getting in the way of urgent work.',
     'f1.title': 'Network-level URL blocking',
     'f1.body': 'Match plain domains, wildcard subdomains (*.example.com), path patterns (youtube.com/shorts*), SPA navigation, and embedded iframes.',
     'f2.title': 'Rule profiles & Whitelist',
@@ -42,7 +46,7 @@ const TRANSLATIONS = {
     'install.title': 'Install in under a minute',
     'install.subtitle': 'Compatible with Chrome, Brave, Edge, and other Chromium browsers supporting Manifest V3.',
     'install.copy': 'Copy',
-    'install.copied': 'Copied',
+    'install.copied': '✓ Copied',
     'i1': 'Open <code>chrome://extensions/</code> in your browser.',
     'i2': 'Toggle <strong>Developer mode</strong> in the top-right corner.',
     'i3': 'Click <strong>Load unpacked</strong> and choose the cloned repository folder.',
@@ -60,22 +64,26 @@ const TRANSLATIONS = {
     'nav.workflow': 'Quy trình',
     'nav.install': 'Cài đặt',
     'nav.privacy': 'Riêng tư',
-    'hero.badge': 'Chrome Extension · Manifest V3 · v3.0.0',
+    'hero.version': 'Chrome Extension (Manifest V3) — v3.0.0',
     'hero.title': 'Tập trung gọn gàng, không xao nhãng.',
     'hero.subtitle': 'Chặn website, đường dẫn và iframe gây mất tập trung ngay ở tầng mạng—giữ lại link công việc, hạn mức ngày và thống kê hoàn toàn local.',
     'hero.ctaInstall': 'Cài đặt nhanh',
     'hero.ctaGithub': 'Xem trên GitHub',
     'spec.storage': 'Lưu trữ',
-    'spec.storageVal': '100% Local',
+    'spec.storageVal': '100% local',
     'spec.engine': 'Cơ chế chặn',
     'spec.shortcut': 'Zapper',
-    'mock.status': 'Sẵn sàng · 3/3 lượt',
-    'mock.chartTitle': 'Tổng quan tuần',
+    'mock.status': 'Còn 3/3 lượt',
+    'mock.selectedDefault': 'Thứ 7',
     'mock.blockedLabel': 'Domain đang chặn',
-    'mock.hiddenVal': 'Đã ẩn · 7 rule',
     'mock.quotaLabel': 'Daily Quota',
+    'mock.hint': 'Thử bấm vào cột ngày, google.com hoặc Hiện/Ẩn.',
+    'mock.hiddenVal': 'Đã ẩn (7)',
+    'mock.shownVal': 'x.com, tiktok.com +5',
+    'mock.show': 'Hiện',
+    'mock.hide': 'Ẩn',
     'features.title': 'Thiết kế cho kỷ luật thực tế mỗi ngày',
-    'features.subtitle': 'Mọi công cụ đều hướng tới việc giảm mở tab theo thói quen mà không cản trở việc gấp.',
+    'features.subtitle': 'Mọi công cụ đều giảm mở tab theo thói quen mà không cản trở việc gấp.',
     'f1.title': 'Chặn URL ở tầng mạng',
     'f1.body': 'Hỗ trợ domain thường, wildcard subdomain (*.example.com), đường dẫn (youtube.com/shorts*), điều hướng SPA và iframe nhúng.',
     'f2.title': 'Phạm vi quy tắc & Whitelist',
@@ -98,7 +106,7 @@ const TRANSLATIONS = {
     'install.title': 'Cài đặt chưa tới 1 phút',
     'install.subtitle': 'Tương thích Chrome, Brave, Edge và các trình duyệt Chromium hỗ trợ Manifest V3.',
     'install.copy': 'Sao chép',
-    'install.copied': 'Đã chép',
+    'install.copied': '✓ Đã chép',
     'i1': 'Mở <code>chrome://extensions/</code> trên trình duyệt.',
     'i2': 'Bật <strong>Developer mode</strong> ở góc trên bên phải.',
     'i3': 'Chọn <strong>Load unpacked</strong> và trỏ tới thư mục vừa clone.',
@@ -113,13 +121,36 @@ const TRANSLATIONS = {
   }
 };
 
+const MOCK_DAYS = [
+  { en: 'Monday', vi: 'Thứ 2', time: '1h 24m' },
+  { en: 'Tuesday', vi: 'Thứ 3', time: '2h 18m' },
+  { en: 'Wednesday', vi: 'Thứ 4', time: '1h 45m' },
+  { en: 'Thursday', vi: 'Thứ 5', time: '3h 12m' },
+  { en: 'Friday', vi: 'Thứ 6', time: '1h 56m' },
+  { en: 'Saturday', vi: 'Thứ 7', time: '2h 40m' },
+  { en: 'Sunday', vi: 'Chủ nhật', time: '52m' }
+];
+
 const html = document.documentElement;
 const themeToggle = document.getElementById('theme-toggle');
+const langSwitch = document.querySelector('.lang-switch');
 const langButtons = document.querySelectorAll('.lang-btn');
 const copyBtn = document.getElementById('copy-clone-btn');
 
+const mockCard = document.getElementById('mock-instrument');
+const mockBars = document.querySelectorAll('#mock-bars .mbar');
+const mockSelectedDay = document.getElementById('mock-selected-day');
+const mockSelectedTime = document.getElementById('mock-selected-time');
+const mockTreeToggle = document.getElementById('mock-tree-toggle');
+const mockTreeBody = document.getElementById('mock-tree-body');
+const mockPrivacyToggle = document.getElementById('mock-privacy-toggle');
+const mockPrivacyValue = document.getElementById('mock-privacy-value');
+const mockPrivacyAction = document.getElementById('mock-privacy-action');
+
 let currentLang = localStorage.getItem('ak_lang') || 'en';
 let currentTheme = localStorage.getItem('ak_theme') || 'dark';
+let selectedMockIdx = 5;
+let mockDomainsHidden = true;
 
 function applyTheme(theme) {
   currentTheme = theme === 'light' ? 'light' : 'dark';
@@ -127,10 +158,65 @@ function applyTheme(theme) {
   localStorage.setItem('ak_theme', currentTheme);
 }
 
+function toggleThemeWithTransition(event) {
+  const next = currentTheme === 'dark' ? 'light' : 'dark';
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!document.startViewTransition || prefersReduced) {
+    applyTheme(next);
+    return;
+  }
+
+  const rect = themeToggle.getBoundingClientRect();
+  const x = event.clientX || rect.left + rect.width / 2;
+  const y = event.clientY || rect.top + rect.height / 2;
+  const endRadius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
+  const transition = document.startViewTransition(() => applyTheme(next));
+  transition.ready.then(() => {
+    document.documentElement.animate(
+      {
+        clipPath: [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${endRadius}px at ${x}px ${y}px)`
+        ]
+      },
+      {
+        duration: 420,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        pseudoElement: '::view-transition-new(root)'
+      }
+    );
+  });
+}
+
+function updateMockPrivacyUI() {
+  if (!mockPrivacyToggle || !mockPrivacyValue || !mockPrivacyAction) return;
+  const dict = TRANSLATIONS[currentLang];
+  mockPrivacyToggle.setAttribute('aria-pressed', String(mockDomainsHidden));
+  mockPrivacyValue.textContent = mockDomainsHidden ? dict['mock.hiddenVal'] : dict['mock.shownVal'];
+  mockPrivacyAction.textContent = mockDomainsHidden ? dict['mock.show'] : dict['mock.hide'];
+}
+
+function updateMockDayUI() {
+  const day = MOCK_DAYS[selectedMockIdx] || MOCK_DAYS[5];
+  if (mockSelectedDay) mockSelectedDay.textContent = day[currentLang];
+  if (mockSelectedTime) mockSelectedTime.textContent = day.time;
+  mockBars.forEach((btn, idx) => {
+    const active = idx === selectedMockIdx;
+    btn.classList.toggle('is-selected', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
+
 function applyLang(lang) {
   currentLang = lang === 'vi' ? 'vi' : 'en';
   html.setAttribute('lang', currentLang);
   localStorage.setItem('ak_lang', currentLang);
+
+  if (langSwitch) langSwitch.dataset.active = currentLang;
 
   const dict = TRANSLATIONS[currentLang];
   document.querySelectorAll('[data-i18n]').forEach((el) => {
@@ -147,17 +233,51 @@ function applyLang(lang) {
   langButtons.forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.lang === currentLang);
   });
+
+  updateMockDayUI();
+  updateMockPrivacyUI();
 }
 
 if (themeToggle) {
-  themeToggle.addEventListener('click', () => {
-    applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
-  });
+  themeToggle.addEventListener('click', toggleThemeWithTransition);
 }
 
 langButtons.forEach((btn) => {
   btn.addEventListener('click', () => applyLang(btn.dataset.lang));
 });
+
+// Interactive Hero Instrument handlers
+mockBars.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectedMockIdx = parseInt(btn.dataset.idx, 10) || 0;
+    updateMockDayUI();
+  });
+});
+
+if (mockTreeToggle && mockTreeBody) {
+  mockTreeToggle.addEventListener('click', () => {
+    const willOpen = !mockTreeBody.classList.contains('is-open');
+    mockTreeBody.classList.toggle('is-open', willOpen);
+    mockTreeToggle.setAttribute('aria-expanded', String(willOpen));
+  });
+}
+
+if (mockPrivacyToggle) {
+  mockPrivacyToggle.addEventListener('click', () => {
+    mockDomainsHidden = !mockDomainsHidden;
+    updateMockPrivacyUI();
+  });
+}
+
+if (mockCard) {
+  mockCard.addEventListener('pointermove', (e) => {
+    const rect = mockCard.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    mockCard.style.setProperty('--mx', `${x.toFixed(1)}%`);
+    mockCard.style.setProperty('--my', `${y.toFixed(1)}%`);
+  }, { passive: true });
+}
 
 if (copyBtn) {
   copyBtn.addEventListener('click', async () => {
@@ -165,8 +285,10 @@ if (copyBtn) {
     try {
       await navigator.clipboard.writeText(cmd);
       copyBtn.textContent = TRANSLATIONS[currentLang]['install.copied'];
+      copyBtn.classList.add('is-copied');
       setTimeout(() => {
         copyBtn.textContent = TRANSLATIONS[currentLang]['install.copy'];
+        copyBtn.classList.remove('is-copied');
       }, 1500);
     } catch (e) {
       copyBtn.textContent = TRANSLATIONS[currentLang]['install.copy'];
@@ -174,12 +296,7 @@ if (copyBtn) {
   });
 }
 
-applyTheme(currentTheme);
-applyLang(currentLang);
-
-// --------------------------------------------------------------------------
-// Subtle Motion: scroll progress bar + scroll-reveal observer
-// --------------------------------------------------------------------------
+// Scroll progress hairline
 const scrollProgress = document.querySelector('.scroll-progress');
 if (scrollProgress) {
   let ticking = false;
@@ -199,37 +316,5 @@ if (scrollProgress) {
   updateProgress();
 }
 
-const revealTargets = document.querySelectorAll(
-  '.section-head, .feature-card, .step-card, .install-grid > div, .install-steps li, .privacy-copy, .privacy-list li'
-);
-
-if (revealTargets.length > 0) {
-  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  revealTargets.forEach((el, idx) => {
-    el.classList.add('reveal');
-    const staggerGroup = el.closest('.feature-grid, .steps-grid, .install-steps, .privacy-list');
-    if (staggerGroup) {
-      const siblingIdx = Array.from(staggerGroup.children).indexOf(el);
-      if (siblingIdx >= 0) {
-        el.style.setProperty('--delay', `${Math.min(siblingIdx * 65, 390)}ms`);
-      }
-    } else if (idx === 0) {
-      el.style.setProperty('--delay', '0ms');
-    }
-  });
-
-  if (prefersReduced || !('IntersectionObserver' in window)) {
-    revealTargets.forEach((el) => el.classList.add('is-visible'));
-  } else {
-    const observer = new IntersectionObserver((entries, obs) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          obs.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
-
-    revealTargets.forEach((el) => observer.observe(el));
-  }
-}
+applyTheme(currentTheme);
+applyLang(currentLang);
