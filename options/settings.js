@@ -75,6 +75,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const DANGEROUS_SELECTORS = new Set([
     '*', 'html', 'body', 'div', 'span', 'p', 'a', 'main', 'section', 'article',
     '[role="main"]', '[role="feed"]', '[role="region"]', '[role="banner"]', '[role="navigation"]',
+    '[role="dialog"]', '[role="complementary"]', '[role="grid"]', '[role="row"]',
+    '[role="textbox"]', '[role="list"]', '[role="listitem"]',
     '[data-pagelet="root"]', '[data-pagelet="feed"]', '[data-pagelet="groupfeed"]',
     '[data-pagelet="videofeed"]', '[data-pagelet="stories"]',
     '[data-pressable-container="true"]', '[data-pressable-container]',
@@ -702,6 +704,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const trackingData = res.trackingData || {};
       const todayKey = getDateKey(new Date());
       const todayDomains = (trackingData[todayKey] && trackingData[todayKey].domains) || {};
+      const todayWhitelisted = (trackingData[todayKey] && trackingData[todayKey].whitelistedDomains) || {};
       const now = Date.now();
       const isLocked = res.quotaLockUntil && now < res.quotaLockUntil;
 
@@ -723,7 +726,10 @@ document.addEventListener('DOMContentLoaded', () => {
         tag.className = 'tag';
 
         const groupMembers = getGroupMembers(dom);
-        const spentSec = groupMembers.reduce((sum, member) => sum + (todayDomains[member] || 0), 0);
+        const spentSec = groupMembers.reduce(
+          (sum, member) => sum + Math.max(0, (todayDomains[member] || 0) - (todayWhitelisted[member] || 0)),
+          0
+        );
         const spentMins = Math.floor(spentSec / 60);
         const text = document.createElement('span');
         text.textContent = `${dom}: ${spentMins}m / ${quotas[dom]}m hôm nay`;
@@ -1420,8 +1426,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (changes.workSchedule) loadWorkSchedule();
     if (changes.zappedSelectors) loadZappedSelectors();
     if (changes.trackingData) {
-      renderAnalytics();
-      loadDailyQuotas();
+      const analyticsPanel = document.getElementById('tab-analytics');
+      const configPanel = document.getElementById('tab-config');
+      if (analyticsPanel && analyticsPanel.classList.contains('active')) {
+        renderAnalytics();
+      }
+      if (configPanel && configPanel.classList.contains('active')) {
+        loadDailyQuotas();
+      }
     }
   });
 

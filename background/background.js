@@ -29,6 +29,8 @@ function setStorage(obj) {
 let activeSession = {
   domain: null,
   host: null,
+  url: null,
+  isWhitelisted: false,
   startTime: null
 };
 
@@ -40,6 +42,44 @@ let dnrSyncQueue = Promise.resolve();
 
 // Serializes checkTempUnblocks calls to prevent read-modify-write races
 let tempUnblockQueue = Promise.resolve();
+
+// Monotonic counter to discard stale async switchActiveDomain results
+let sessionSeq = 0;
+
+// Cached DNR rule signature to skip redundant updateDynamicRules calls
+let lastSyncedDnrSignature = '';
+
+// In-memory cache of the 6 rule keys used by enforceSpaNavigationBlock
+const SPA_RULE_CACHE_KEYS = [
+  'customBlockedDomains',
+  'quotaExceededDomains',
+  'activeSubdomains',
+  'tempDomainUnblocks',
+  'workSchedule',
+  'strictFocusUntil'
+];
+let spaRuleCache = null;
+
+function normalizeSpaRuleCache(data) {
+  const safe = data && typeof data === 'object' ? data : {};
+  return {
+    customBlockedDomains: Array.isArray(safe.customBlockedDomains) ? safe.customBlockedDomains : [],
+    quotaExceededDomains: Array.isArray(safe.quotaExceededDomains) ? safe.quotaExceededDomains : [],
+    activeSubdomains: Array.isArray(safe.activeSubdomains) ? safe.activeSubdomains : [],
+    tempDomainUnblocks: safe.tempDomainUnblocks && typeof safe.tempDomainUnblocks === 'object' ? safe.tempDomainUnblocks : {},
+    workSchedule: safe.workSchedule || null,
+    strictFocusUntil: typeof safe.strictFocusUntil === 'number' ? safe.strictFocusUntil : (safe.strictFocusUntil || 0)
+  };
+}
+
+async function getSpaRuleCache() {
+  if (spaRuleCache !== null) return spaRuleCache;
+  const data = await getStorage(SPA_RULE_CACHE_KEYS);
+  if (spaRuleCache === null) {
+    spaRuleCache = normalizeSpaRuleCache(data);
+  }
+  return spaRuleCache;
+}
 
 // Extract normalized hostname for subdomain tracking (e.g., https://www.docs.google.com/a -> docs.google.com)
 function extractTrackingHost(url) {
@@ -121,6 +161,26 @@ function sanitizeTrackingData(trackingData) {
   return trackingData;
 }
 
+const TRACKING_RETENTION_DAYS = 90;
+
+// Drop daily tracking buckets older than maxDays (default 90 days)
+function pruneOldTrackingData(trackingData, maxDays = TRACKING_RETENTION_DAYS) {
+  if (!trackingData || typeof trackingData !== 'object') return false;
+  const cutoff = new Date();
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - maxDays);
+  const cutoffKey = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
+
+  let pruned = false;
+  for (const dateKey of Object.keys(trackingData)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey) && dateKey < cutoffKey) {
+      delete trackingData[dateKey];
+      pruned = true;
+    }
+  }
+  return pruned;
+}
+
 function isPlatformUrl(url, platform) {
   const root = extractRootDomain(url);
   if (!root) return false;
@@ -158,8 +218,11 @@ async function isWindowFocusedAndActive(windowId) {
 }
 
 function resetActiveSession() {
+  sessionSeq++;
   activeSession.domain = null;
   activeSession.host = null;
+  activeSession.url = null;
+  activeSession.isWhitelisted = false;
   activeSession.startTime = null;
 }
 
@@ -169,13 +232,20 @@ function computeQuotaExceededUpdate(dayData, dailyQuotas, rawExceeded) {
   const newSet = new Set();
   const newlyExceeded = [];
   const domainsMap = (dayData && dayData.domains) || {};
+  const whitelistedMap =
+    dayData && dayData.whitelistedDomains && typeof dayData.whitelistedDomains === 'object'
+      ? dayData.whitelistedDomains
+      : {};
 
   if (dailyQuotas && typeof dailyQuotas === 'object') {
     for (const [dom, quotaMins] of Object.entries(dailyQuotas)) {
       const quotaSec = (Number(quotaMins) || 0) * 60;
       if (quotaSec <= 0) continue;
       const groupMembers = getDomainGroupMembers(dom);
-      const spentSec = groupMembers.reduce((sum, member) => sum + (domainsMap[member] || 0), 0);
+      const spentSec = groupMembers.reduce(
+        (sum, member) => sum + Math.max(0, (domainsMap[member] || 0) - (whitelistedMap[member] || 0)),
+        0
+      );
       if (spentSec >= quotaSec) {
         newSet.add(dom);
         if (!prevSet.has(dom)) {
@@ -268,14 +338,17 @@ async function _flushActiveTimeInternal() {
   const {
     trackingData: rawTracking,
     dailyQuotas,
-    quotaExceededDomains: rawExceeded
-  } = await getStorage(['trackingData', 'dailyQuotas', 'quotaExceededDomains']);
+    quotaExceededDomains: rawExceeded,
+    activeSubdomains = []
+  } = await getStorage(['trackingData', 'dailyQuotas', 'quotaExceededDomains', 'activeSubdomains']);
 
   const trackingData = sanitizeTrackingData(rawTracking || {});
   if (!trackingData[todayKey]) {
+    pruneOldTrackingData(trackingData);
     trackingData[todayKey] = {
       totalSeconds: 0,
       domains: {},
+      whitelistedDomains: {},
       hourly: new Array(24).fill(0)
     };
   }
@@ -294,10 +367,21 @@ async function _flushActiveTimeInternal() {
       ? rawHost
       : validDom;
 
+  const isWhitelisted = activeSession.url
+    ? Boolean(matchesUrlPattern(activeSession.url, activeSubdomains))
+    : Boolean(activeSession.isWhitelisted);
+  activeSession.isWhitelisted = isWhitelisted;
+
   dayData.totalSeconds = (dayData.totalSeconds || 0) + durationSec;
   dayData.domains[validDom] = (dayData.domains[validDom] || 0) + durationSec;
   dayData.subdomains[validDom][validHost] = (dayData.subdomains[validDom][validHost] || 0) + durationSec;
   dayData.hourly[currentHour] = (dayData.hourly[currentHour] || 0) + durationSec;
+  if (isWhitelisted) {
+    if (!dayData.whitelistedDomains || typeof dayData.whitelistedDomains !== 'object') {
+      dayData.whitelistedDomains = {};
+    }
+    dayData.whitelistedDomains[validDom] = (dayData.whitelistedDomains[validDom] || 0) + durationSec;
+  }
 
   const toSet = { trackingData };
   const { quotaExceededDomains, changed, newlyExceeded } = computeQuotaExceededUpdate(
@@ -318,12 +402,18 @@ async function _flushActiveTimeInternal() {
 }
 
 async function switchActiveDomain(newUrl) {
+  const seq = ++sessionSeq;
   await flushActiveTime();
+  if (seq !== sessionSeq) return;
 
   const domain = extractRootDomain(newUrl);
   if (domain && domain !== 'null' && domain !== 'undefined') {
+    const { activeSubdomains = [] } = await getStorage(['activeSubdomains']);
+    if (seq !== sessionSeq) return;
     activeSession.domain = domain;
     activeSession.host = extractTrackingHost(newUrl) || domain;
+    activeSession.url = newUrl;
+    activeSession.isWhitelisted = Boolean(matchesUrlPattern(newUrl, activeSubdomains));
     activeSession.startTime = Date.now();
   } else {
     resetActiveSession();
@@ -623,8 +713,7 @@ function buildDnrUrlFilters(pattern) {
   return [
     `||${pattern}|`,
     `||${pattern}/*`,
-    `||${pattern}?*`,
-    `||${pattern}#*`
+    `||${pattern}?*`
   ];
 }
 
@@ -642,17 +731,16 @@ async function _syncDNRRulesInternal() {
   }
 
   try {
+    const storedRuleData = await getStorage(SPA_RULE_CACHE_KEYS);
+    spaRuleCache = normalizeSpaRuleCache(storedRuleData);
     const {
-      customBlockedDomains = [],
-      quotaExceededDomains = [],
-      activeSubdomains = [],
-      tempDomainUnblocks = {},
-      workSchedule = null,
-      strictFocusUntil = 0
-    } = await getStorage([
-      'customBlockedDomains', 'quotaExceededDomains', 'activeSubdomains',
-      'tempDomainUnblocks', 'workSchedule', 'strictFocusUntil'
-    ]);
+      customBlockedDomains,
+      quotaExceededDomains,
+      activeSubdomains,
+      tempDomainUnblocks,
+      workSchedule,
+      strictFocusUntil
+    } = spaRuleCache;
 
     const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
     const removeRuleIds = existingRules.map((r) => r.id);
@@ -690,11 +778,22 @@ async function _syncDNRRulesInternal() {
 
     // 1. Whitelist exceptions (priority 2: allow)
     const allowedSet = new Set();
+    // Root domains (and group aliases) with a path-level whitelist skip blanket sub_frame
+    // blocking so helper iframes outside the allowed path (e.g. Messenger on facebook.com) keep working.
+    const pathWhitelistRoots = new Set();
     if (Array.isArray(activeSubdomains)) {
       for (const item of activeSubdomains) {
         const cleanItem = normalizeBlockPattern(item);
         if (!cleanItem || allowedSet.has(cleanItem)) continue;
         allowedSet.add(cleanItem);
+
+        if (cleanItem.includes('/')) {
+          const itemHost = cleanItem.split('/')[0];
+          const itemRoot = extractRootDomain(`https://${itemHost}`) || itemHost;
+          for (const member of getDomainGroupMembers(itemRoot)) {
+            if (member) pathWhitelistRoots.add(member);
+          }
+        }
 
         for (const filter of buildDnrUrlFilters(cleanItem)) {
           addRules.push({
@@ -756,6 +855,14 @@ async function _syncDNRRulesInternal() {
         `options/blocked.html?domain=${encodeURIComponent(pattern)}${reasonParam}`
       );
 
+      const isBlanketDomainRule = !pattern.includes('/');
+      const patternRoot = isBlanketDomainRule
+        ? (extractRootDomain(`https://${pattern}`) || pattern)
+        : '';
+      const skipSubFrameBlock = isBlanketDomainRule && (
+        pathWhitelistRoots.has(pattern) || pathWhitelistRoots.has(patternRoot)
+      );
+
       for (const urlFilter of urlFilters) {
         // Full-page redirect for main_frame
         addRules.push({
@@ -771,20 +878,29 @@ async function _syncDNRRulesInternal() {
           }
         });
 
-        // Silently block embedded iframes (sub_frame) from blocked domains/paths
-        addRules.push({
-          id: nextId++,
-          priority: 1,
-          action: { type: 'block' },
-          condition: {
-            urlFilter,
-            resourceTypes: ['sub_frame']
-          }
-        });
+        // Silently block embedded iframes (sub_frame) from blocked domains/paths,
+        // unless this root domain has a path-level whitelist whose helper iframes must load.
+        if (!skipSubFrameBlock) {
+          addRules.push({
+            id: nextId++,
+            priority: 1,
+            action: { type: 'block' },
+            condition: {
+              urlFilter,
+              resourceTypes: ['sub_frame']
+            }
+          });
+        }
       }
     }
 
+    const signature = JSON.stringify(addRules.map((r) => ({ p: r.priority, a: r.action, c: r.condition })));
+    if (signature === lastSyncedDnrSignature && existingRules.length === addRules.length) {
+      return;
+    }
+
     await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+    lastSyncedDnrSignature = signature;
   } catch (err) {
     console.error('[DNR] Failed to sync dynamic rules:', err);
   }
@@ -797,16 +913,13 @@ async function enforceSpaNavigationBlock(details) {
 
   try {
     const {
-      customBlockedDomains = [],
-      quotaExceededDomains = [],
-      activeSubdomains = [],
-      tempDomainUnblocks = {},
-      workSchedule = null,
-      strictFocusUntil = 0
-    } = await getStorage([
-      'customBlockedDomains', 'quotaExceededDomains', 'activeSubdomains',
-      'tempDomainUnblocks', 'workSchedule', 'strictFocusUntil'
-    ]);
+      customBlockedDomains,
+      quotaExceededDomains,
+      activeSubdomains,
+      tempDomainUnblocks,
+      workSchedule,
+      strictFocusUntil
+    } = await getSpaRuleCache();
 
     const now = Date.now();
     const activeTempPatterns = [];
@@ -920,7 +1033,9 @@ const DANGEROUS_SELECTORS = new Set([
   '[data-pagelet="videofeed"]', '[data-pagelet="stories"]',
   '[data-pressable-container="true"]', '[data-pressable-container]',
   'div[data-pressable-container="true"]', 'a[data-pressable-container="true"]',
-  'div[role="feed"]', 'div[role="main"]', 'div[role="region"]'
+  'div[role="feed"]', 'div[role="main"]', 'div[role="region"]',
+  '[role="dialog"]', '[role="complementary"]', '[role="grid"]', '[role="row"]',
+  '[role="textbox"]', '[role="list"]', '[role="listitem"]'
 ]);
 
 function sanitizeStoredZappedSelectors() {
@@ -963,14 +1078,20 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
 });
 
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
-  if (tab && tab.active && tab.url && tab.windowId) {
-    if (await isWindowFocusedAndActive(tab.windowId)) {
-      const newDomain = extractRootDomain(tab.url);
-      const newHost = extractTrackingHost(tab.url) || newDomain;
-      if (newDomain && (newDomain !== activeSession.domain || newHost !== activeSession.host)) {
-        await switchActiveDomain(tab.url);
-      }
-    }
+  if (!changeInfo || (!changeInfo.url && changeInfo.status !== 'complete')) return;
+  if (!tab || !tab.active || !tab.url || !tab.windowId) return;
+
+  const newDomain = extractRootDomain(tab.url);
+  if (!newDomain) return;
+  const newHost = extractTrackingHost(tab.url) || newDomain;
+  const newPathUrl = tab.url.split('#')[0];
+  const activePathUrl = activeSession.url ? activeSession.url.split('#')[0] : '';
+  if (newDomain === activeSession.domain && newHost === activeSession.host && newPathUrl === activePathUrl) {
+    return;
+  }
+
+  if (await isWindowFocusedAndActive(tab.windowId)) {
+    await switchActiveDomain(tab.url);
   }
 });
 
@@ -1026,6 +1147,79 @@ if (typeof chrome !== 'undefined' && chrome.commands && chrome.commands.onComman
   });
 }
 
+// --- Runtime Messages (Atomic Emergency Pass) ---
+if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+  chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
+    if (!req || req.action !== 'ACTIVATE_EMERGENCY_PASS') return;
+
+    (async () => {
+      try {
+        const cleanKey = normalizeBlockPattern(req.domain);
+        if (!cleanKey) {
+          sendResponse({ ok: false, error: 'Invalid domain' });
+          return;
+        }
+
+        const {
+          strictFocusUntil = 0,
+          emergencyPassConfig = {},
+          emergencyPassUsage = null,
+          tempDomainUnblocks = {}
+        } = await getStorage([
+          'strictFocusUntil',
+          'emergencyPassConfig',
+          'emergencyPassUsage',
+          'tempDomainUnblocks'
+        ]);
+
+        const now = Date.now();
+        if (strictFocusUntil && typeof strictFocusUntil === 'number' && now < strictFocusUntil) {
+          sendResponse({ ok: false, error: 'Strict Focus mode is active' });
+          return;
+        }
+
+        const config = emergencyPassConfig && typeof emergencyPassConfig === 'object' ? emergencyPassConfig : {};
+        const dailyLimit = Math.max(0, Number(config.dailyLimit ?? 3));
+        const durationMinutes = Math.max(1, Number(config.durationMinutes ?? 5));
+
+        const todayKey = getTodayKey();
+        const epUsage = emergencyPassUsage && emergencyPassUsage.date === todayKey
+          ? { date: todayKey, used: Number(emergencyPassUsage.used) || 0 }
+          : { date: todayKey, used: 0 };
+
+        if (epUsage.used >= dailyLimit) {
+          sendResponse({ ok: false, error: 'Daily emergency pass limit reached' });
+          return;
+        }
+
+        const expireTime = now + durationMinutes * 60 * 1000;
+        const nextUsage = { date: todayKey, used: epUsage.used + 1 };
+        const baseTempUnblocks = tempDomainUnblocks && typeof tempDomainUnblocks === 'object' ? tempDomainUnblocks : {};
+        const nextTempDomainUnblocks = {
+          ...baseTempUnblocks,
+          [cleanKey]: { expireTime, durationMinutes }
+        };
+
+        await setStorage({
+          emergencyPassUsage: nextUsage,
+          tempDomainUnblocks: nextTempDomainUnblocks
+        });
+        if (spaRuleCache !== null) {
+          spaRuleCache.tempDomainUnblocks = nextTempDomainUnblocks;
+        }
+        await scheduleNextTempUnblockAlarm(undefined, nextTempDomainUnblocks);
+        await syncDNRRules();
+
+        sendResponse({ ok: true, targetUrl: cleanKey, expireTime });
+      } catch (err) {
+        sendResponse({ ok: false, error: (err && err.message) || 'Failed to activate emergency pass' });
+      }
+    })();
+
+    return true;
+  });
+}
+
 // --- Storage Change Listener ---
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local') return;
@@ -1034,8 +1228,25 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     reconcileQuotaExceeded().catch((err) => console.error('Error reconciling quota exceeded:', err));
   }
 
-  if (changes.customBlockedDomains || changes.quotaExceededDomains || changes.activeSubdomains ||
-    changes.tempDomainUnblocks || changes.workSchedule || changes.strictFocusUntil) {
+  let spaRulesChanged = false;
+  for (const key of SPA_RULE_CACHE_KEYS) {
+    if (changes[key]) {
+      spaRulesChanged = true;
+      if (spaRuleCache !== null) {
+        const nextVal = changes[key].newValue;
+        if (key === 'customBlockedDomains' || key === 'quotaExceededDomains' || key === 'activeSubdomains') {
+          spaRuleCache[key] = Array.isArray(nextVal) ? nextVal : [];
+        } else if (key === 'tempDomainUnblocks') {
+          spaRuleCache[key] = nextVal && typeof nextVal === 'object' ? nextVal : {};
+        } else if (key === 'workSchedule') {
+          spaRuleCache[key] = nextVal || null;
+        } else if (key === 'strictFocusUntil') {
+          spaRuleCache[key] = typeof nextVal === 'number' ? nextVal : (nextVal || 0);
+        }
+      }
+    }
+  }
+  if (spaRulesChanged) {
     syncDNRRules();
   }
 
@@ -1051,7 +1262,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
 });
 
-// --- Periodic Tracking Flush (5s while worker is awake) ---
+// --- Periodic Tracking Flush (30s while worker is awake) ---
 setInterval(async () => {
   try {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
@@ -1059,7 +1270,9 @@ setInterval(async () => {
       if (tab.url) {
         const newDomain = extractRootDomain(tab.url);
         const newHost = extractTrackingHost(tab.url) || newDomain;
-        if (newDomain && (newDomain !== activeSession.domain || newHost !== activeSession.host)) {
+        const newPathUrl = tab.url.split('#')[0];
+        const activePathUrl = activeSession.url ? activeSession.url.split('#')[0] : '';
+        if (newDomain && (newDomain !== activeSession.domain || newHost !== activeSession.host || newPathUrl !== activePathUrl)) {
           await switchActiveDomain(tab.url);
         }
       }
@@ -1072,7 +1285,7 @@ setInterval(async () => {
   if (activeSession.domain) {
     await flushActiveTime();
   }
-}, 5000);
+}, 30000);
 
 // --- Chrome Alarms Setup ---
 function setupAlarms() {

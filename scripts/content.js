@@ -23,7 +23,9 @@
     '[data-pagelet="videofeed"]', '[data-pagelet="stories"]',
     '[data-pressable-container="true"]', '[data-pressable-container]',
     'div[data-pressable-container="true"]', 'a[data-pressable-container="true"]',
-    'div[role="feed"]', 'div[role="main"]', 'div[role="region"]'
+    'div[role="feed"]', 'div[role="main"]', 'div[role="region"]',
+    '[role="dialog"]', '[role="complementary"]', '[role="grid"]', '[role="row"]',
+    '[role="textbox"]', '[role="list"]', '[role="listitem"]'
   ]);
 
   const MULTI_PART_TLDS = new Set([
@@ -108,6 +110,12 @@
   const dirtyKeysFromOnChanged = new Set();
   let isInitialLoadPending = true;
 
+  const RELEVANT_STATE_KEYS = new Set([
+    'customBlockedDomains', 'activeSubdomains', 'dailyQuotas',
+    'quotaExceededDomains', 'strictFocusUntil', 'workSchedule',
+    'tempDomainUnblocks', 'zappedSelectors'
+  ]);
+
   let isInspectMode = false;
   let hoveredElement = null;
   let selectionHistory = [];
@@ -117,10 +125,19 @@
   let countdownShadow = null;
   let countdownTimerId = null;
   let transitionTimerId = null;
+  let scheduledTransitionTargetMs = null;
   let lastUrl = window.location.href;
   let mutationObserver = null;
   let mutationDebounceTimer = null;
   let mutationMaxWaitTimer = null;
+  let hasAddedElementNodes = false;
+
+  // Zapper cache to avoid redundant selector validation, <style> rewrites, and DOM scans
+  let cachedZappedSelectorsRef = null;
+  let cachedZappedHost = '';
+  let cachedZappedValidSelectors = [];
+  let lastZappedCssText = '';
+  let hasAppliedZappedState = false;
 
   // --------------------------------------------------------------------------
   // 1. Domain, Schedule, Quota & Chat Helpers
@@ -147,12 +164,10 @@
     return rule ? rule.key : null;
   }
 
+  const CHAT_CONTAINER_SELECTOR = '[data-pagelet="ChatTab"], [role="dialog"], [aria-label="Messenger"], [aria-label="Đoạn chat"], [aria-label="Messaging"], [role="complementary"]';
+
   function isInsideChat(el) {
-    return !!(el && el.closest && (
-      el.closest('[data-pagelet="ChatTab"]') || el.closest('[role="dialog"]') ||
-      el.closest('[aria-label="Messenger"]') || el.closest('[aria-label="Đoạn chat"]') ||
-      el.closest('[aria-label="Messaging"]') || el.closest('[role="complementary"]')
-    ));
+    return !!(el && el.closest && el.closest(CHAT_CONTAINER_SELECTOR));
   }
 
   function getTodayKey() {
@@ -249,11 +264,17 @@
       if (ruleHost.startsWith('*.')) ruleHost = ruleHost.slice(2);
       if (!ruleHost) continue;
 
+      if (rulePath.length > 1 && rulePath.endsWith('/')) rulePath = rulePath.slice(0, -1);
+      if (!rulePath || rulePath === '/') {
+        const candidates = getDomainGroupMembers(ruleHost);
+        if (candidates.some((member) => cleanHost === member || cleanHost.endsWith('.' + member))) {
+          return { pattern: ruleHost, redirectUrl };
+        }
+        continue;
+      }
+
       const hostMatch = cleanHost === ruleHost || cleanHost.endsWith('.' + ruleHost);
       if (!hostMatch) continue;
-
-      if (rulePath.length > 1 && rulePath.endsWith('/')) rulePath = rulePath.slice(0, -1);
-      if (!rulePath || rulePath === '/') return { pattern: ruleHost, redirectUrl };
       if (cleanPath === rulePath || cleanPath.startsWith(rulePath + '/') ||
         (rulePath.endsWith('*') && cleanPath.startsWith(rulePath.slice(0, -1)))) {
         return { pattern: ruleHost + rulePath, redirectUrl };
@@ -342,10 +363,12 @@
     const quotaMins = targetRule ? Number(dailyQuotas[targetRule]) : 0;
     if (!targetRule || Number.isNaN(quotaMins) || quotaMins <= 0) return null;
 
-    const todayDomains = trackingData && trackingData[getTodayKey()] && trackingData[getTodayKey()].domains;
+    const todayEntry = trackingData && trackingData[getTodayKey()];
+    const todayDomains = todayEntry && todayEntry.domains;
     if (todayDomains) {
+      const todayWhitelisted = (todayEntry && todayEntry.whitelistedDomains) || {};
       const ruleMembers = getDomainGroupMembers(targetRule);
-      const spentSec = ruleMembers.reduce((sum, m) => sum + (todayDomains[m] || 0), 0);
+      const spentSec = ruleMembers.reduce((sum, m) => sum + Math.max(0, (todayDomains[m] || 0) - (todayWhitelisted[m] || 0)), 0);
       if (spentSec >= quotaMins * 60) return { domain: targetRule, quotaMins, spentSec };
     }
     return null;
@@ -432,50 +455,108 @@
   // --------------------------------------------------------------------------
   // 3. Collapse-Only Zapper Stylesheet (Domain-Scoped)
   // --------------------------------------------------------------------------
+  function hasStableSelectorAnchor(selector) {
+    return /#[a-zA-Z0-9_\\-]+|\[[^\]]+\]|\.[a-zA-Z0-9_\\-]+/.test(selector);
+  }
+
   function sanitizeZappedSelectors(selectors) {
     if (!Array.isArray(selectors)) return [];
     return selectors.filter((item) => {
       const sel = typeof item === 'object' && item !== null ? item.selector : item;
       if (!sel || typeof sel !== 'string') return false;
       const clean = sel.trim().toLowerCase();
-      return clean && !DANGEROUS_SELECTORS.has(clean) && !/^[a-z]+$/i.test(clean);
+      return Boolean(
+        clean &&
+        !DANGEROUS_SELECTORS.has(clean) &&
+        !/^[a-z]+$/i.test(clean) &&
+        hasStableSelectorAnchor(clean)
+      );
     });
   }
 
-  function applyZappedSelectors(selectors) {
-    const currentHost = window.location.hostname;
+  function isValidCssSelector(sel) {
+    if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function') {
+      try {
+        return CSS.supports(`selector(${sel})`);
+      } catch (e) {}
+    }
+    try {
+      document.querySelector(sel);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getValidZappedSelectorsForHost(selectors, currentHost) {
+    if (selectors === cachedZappedSelectorsRef && currentHost === cachedZappedHost) {
+      return { valid: cachedZappedValidSelectors, changed: false };
+    }
     const valid = [];
     sanitizeZappedSelectors(selectors).forEach((item) => {
       if (typeof item === 'object' && !matchesRuleDomain(item.domain, currentHost)) return;
       const sel = (typeof item === 'object' ? item.selector : item).trim();
-      try {
-        document.querySelector(sel);
-        valid.push(sel);
-      } catch (e) {}
+      if (sel && isValidCssSelector(sel)) valid.push(sel);
     });
+    cachedZappedSelectorsRef = selectors;
+    cachedZappedHost = currentHost;
+    cachedZappedValidSelectors = valid;
+    return { valid, changed: true };
+  }
 
-    let styleEl = document.getElementById(DYNAMIC_ZAPPED_STYLE_ID);
-    if (valid.length === 0) {
+  function clearAppliedZappedState() {
+    try {
+      const styleEl = document.getElementById(DYNAMIC_ZAPPED_STYLE_ID);
       if (styleEl) styleEl.remove();
+      if (hasAppliedZappedState || styleEl) {
+        document.querySelectorAll('.kill-addiction-zapped-collapsed').forEach((el) => {
+          el.classList.remove('kill-addiction-zapped-collapsed');
+        });
+      }
+    } catch (e) {
+      // Ignore DOM errors during cleanup
+    } finally {
+      hasAppliedZappedState = false;
+      lastZappedCssText = '';
+    }
+  }
+
+  function applyZappedSelectors(selectors, forceDomScan = false) {
+    const currentHost = window.location.hostname;
+    const { valid, changed } = getValidZappedSelectorsForHost(selectors, currentHost);
+
+    if (valid.length === 0) {
+      clearAppliedZappedState();
       return;
     }
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = DYNAMIC_ZAPPED_STYLE_ID;
-      (document.head || document.documentElement)?.appendChild(styleEl);
-    }
-    styleEl.textContent = valid.map((sel) => `${sel} { display: none !important; }`).join('\n');
 
+    if (!forceDomScan && !changed) return;
+
+    const matched = new Set();
     valid.forEach((sel) => {
       try {
         document.querySelectorAll(sel).forEach((el) => {
+          if (!changed && el.classList.contains('kill-addiction-zapped-collapsed')) return;
           if (!isInsideChat(el)) {
+            matched.add(el);
             el.classList.add('kill-addiction-zapped-collapsed');
             freezeMedia(el);
           }
         });
       } catch (e) {}
     });
+
+    if (changed && hasAppliedZappedState) {
+      try {
+        document.querySelectorAll('.kill-addiction-zapped-collapsed').forEach((el) => {
+          if (!matched.has(el)) {
+            el.classList.remove('kill-addiction-zapped-collapsed');
+          }
+        });
+      } catch (e) {}
+    }
+
+    hasAppliedZappedState = changed ? matched.size > 0 : (hasAppliedZappedState || matched.size > 0);
   }
 
   // --------------------------------------------------------------------------
@@ -564,10 +645,6 @@
   }
 
   function scheduleNextStateTransition() {
-    if (transitionTimerId) {
-      clearTimeout(transitionTimerId);
-      transitionTimerId = null;
-    }
     const now = Date.now();
     let soonest = Infinity;
 
@@ -599,24 +676,40 @@
       }
     }
 
-    if (soonest !== Infinity) {
-      const MAX_DELAY = 24 * 60 * 60 * 1000;
-      const delayMs = Math.min(Math.max(0, soonest - now) + 250, MAX_DELAY);
-      transitionTimerId = setTimeout(() => {
+    if (soonest === Infinity) {
+      if (transitionTimerId) {
+        clearTimeout(transitionTimerId);
         transitionTimerId = null;
-        applyState();
-      }, delayMs);
+      }
+      scheduledTransitionTargetMs = null;
+      return;
     }
+
+    if (soonest === scheduledTransitionTargetMs) return;
+
+    if (transitionTimerId) {
+      clearTimeout(transitionTimerId);
+      transitionTimerId = null;
+    }
+    scheduledTransitionTargetMs = soonest;
+    const MAX_DELAY = 24 * 60 * 60 * 1000;
+    const delayMs = Math.min(Math.max(0, soonest - now) + 250, MAX_DELAY);
+    transitionTimerId = setTimeout(() => {
+      transitionTimerId = null;
+      scheduledTransitionTargetMs = null;
+      applyState();
+    }, delayMs);
   }
 
   // --------------------------------------------------------------------------
   // 5. Main State Application (Zero storage IPC calls)
   // --------------------------------------------------------------------------
-  function applyState() {
+  function applyState(options = {}) {
     const html = document.documentElement;
     if (!html) return;
     const host = normalizeHost(window.location.hostname);
     const path = window.location.pathname;
+    const forceZappedDomScan = options.forceZappedDomScan === true;
 
     try {
       // 1. Subdomain / Path whitelist & temporary Emergency Pass unblock
@@ -627,7 +720,7 @@
         ['data-kill-custom-blocked', ...PLATFORM_RULES.map((r) => r.attr)].forEach((a) => html.removeAttribute(a));
         removeBlockerOverlay();
         PLATFORM_RULES.forEach((r) => removeBanner(r.key));
-        applyZappedSelectors(config.zappedSelectors);
+        clearAppliedZappedState();
         return;
       }
 
@@ -641,7 +734,7 @@
           body: `You have used your ${quota.quotaMins > 0 ? `${quota.quotaMins}-minute ` : ''}daily quota on ${quota.domain}. Close this tab and return to your work.`,
           isQuota: true
         });
-        applyZappedSelectors(config.zappedSelectors);
+        applyZappedSelectors(config.zappedSelectors, forceZappedDomScan);
         return;
       }
 
@@ -669,7 +762,7 @@
           body: `${matchedRule.pattern} is on your block list. Close this tab and get back to what matters.`,
           isQuota: false
         });
-        applyZappedSelectors(config.zappedSelectors);
+        applyZappedSelectors(config.zappedSelectors, forceZappedDomScan);
         return;
       }
 
@@ -684,7 +777,7 @@
       html.removeAttribute('data-is-ig-direct');
 
       // 5. Collapse-only user zapped selectors (domain-scoped)
-      applyZappedSelectors(config.zappedSelectors);
+      applyZappedSelectors(config.zappedSelectors, forceZappedDomScan);
     } finally {
       scheduleNextStateTransition();
     }
@@ -714,7 +807,9 @@
         if (sanitized.length !== raw.length) chrome.storage.local.set({ zappedSelectors: sanitized });
       }
       dirtyKeysFromOnChanged.clear();
-      applyState();
+      const legacyStyleEl = document.getElementById(DYNAMIC_ZAPPED_STYLE_ID);
+      if (legacyStyleEl) legacyStyleEl.remove();
+      applyState({ forceZappedDomScan: true });
       syncCountdownTicker();
     });
   }
@@ -817,9 +912,21 @@
   function commitZap(targetEl) {
     if (!targetEl || isExtensionElement(targetEl)) return;
     targetEl.classList.remove('kill-addiction-highlight');
+    if (isInsideChat(targetEl)) {
+      disableInspectMode();
+      showToast('Cannot hide elements inside chat');
+      return;
+    }
+
     const selector = generateSelector(targetEl);
     if (!selector) {
       disableInspectMode();
+      return;
+    }
+
+    if (sanitizeZappedSelectors([selector]).length === 0) {
+      disableInspectMode();
+      showToast('Selector is too broad or unstable to hide');
       return;
     }
 
@@ -833,7 +940,7 @@
     config.zappedSelectors = nextList;
 
     if (hasChromeStorage()) chrome.storage.local.set({ zappedSelectors: nextList });
-    applyZappedSelectors(nextList);
+    applyZappedSelectors(nextList, true);
     disableInspectMode();
     showToast(`Hidden: ${selector}`);
   }
@@ -846,6 +953,7 @@
   };
   const onMouseOver = (e) => {
     if (!isInspectMode) return;
+    if (e.target === document.body || e.target === document.documentElement) return;
     if (isExtensionElement(e.target)) return;
     e.stopPropagation();
     hoveredElement?.classList.remove('kill-addiction-highlight');
@@ -933,12 +1041,21 @@
     removeTooltip();
   }
 
+  const isEditableTarget = (el) => !!(el && (
+    el.tagName === 'INPUT' ||
+    el.tagName === 'TEXTAREA' ||
+    el.tagName === 'SELECT' ||
+    el.isContentEditable ||
+    (el.closest && el.closest('[contenteditable="true"], [role="textbox"]'))
+  ));
+
   document.addEventListener('keydown', (e) => {
-    if (e.altKey && (e.key === 'z' || e.key === 'Z')) {
-      e.preventDefault();
-      if (isInspectMode) disableInspectMode();
-      else enableInspectMode();
-    }
+    if (!e.altKey || (e.key !== 'z' && e.key !== 'Z')) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || (e.getModifierState && e.getModifierState('AltGraph'))) return;
+    if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
+    e.preventDefault();
+    if (isInspectMode) disableInspectMode();
+    else enableInspectMode();
   });
 
   // --------------------------------------------------------------------------
@@ -947,9 +1064,19 @@
   function handleUrlChange() {
     if (window.location.href !== lastUrl) {
       lastUrl = window.location.href;
-      applyState();
+      applyState({ forceZappedDomScan: true });
       syncCountdownTicker();
     }
+  }
+
+  function hasDailyQuotaForCurrentHost() {
+    const quotas = config.dailyQuotas;
+    if (!quotas || typeof quotas !== 'object') return false;
+    const cleanHost = normalizeHost(window.location.hostname);
+    if (!cleanHost) return false;
+    const rootDom = extractRootDomain(cleanHost);
+    const candidates = [cleanHost, ...getDomainGroupMembers(rootDom || cleanHost)];
+    return candidates.some((m) => m && Number(quotas[m]) > 0);
   }
 
   function startObserver() {
@@ -963,10 +1090,26 @@
         clearTimeout(mutationMaxWaitTimer);
         mutationMaxWaitTimer = null;
       }
-      applyState();
+      if (document.hidden) return;
+      const shouldScanDom = hasAddedElementNodes;
+      hasAddedElementNodes = false;
+      applyState({ forceZappedDomScan: shouldScanDom });
     };
-    mutationObserver = new MutationObserver(() => {
+    mutationObserver = new MutationObserver((mutations) => {
       handleUrlChange();
+      if (!hasAddedElementNodes && Array.isArray(mutations)) {
+        for (const m of mutations) {
+          if (m.addedNodes && m.addedNodes.length > 0) {
+            for (let i = 0; i < m.addedNodes.length; i++) {
+              if (m.addedNodes[i].nodeType === 1) {
+                hasAddedElementNodes = true;
+                break;
+              }
+            }
+          }
+          if (hasAddedElementNodes) break;
+        }
+      }
       if (mutationDebounceTimer) clearTimeout(mutationDebounceTimer);
       mutationDebounceTimer = setTimeout(flush, 200);
       if (!mutationMaxWaitTimer) {
@@ -979,6 +1122,7 @@
   loadConfig();
   window.addEventListener('popstate', handleUrlChange);
   window.addEventListener('pagehide', () => {
+    if (isInspectMode) disableInspectMode();
     if (countdownTimerId) {
       clearInterval(countdownTimerId);
       countdownTimerId = null;
@@ -995,9 +1139,17 @@
       clearTimeout(transitionTimerId);
       transitionTimerId = null;
     }
+    scheduledTransitionTargetMs = null;
     if (mutationObserver) {
       mutationObserver.disconnect();
       mutationObserver = null;
+    }
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      startObserver();
+      applyState({ forceZappedDomScan: true });
+      syncCountdownTicker();
     }
   });
   if (document.body) startObserver();
@@ -1006,12 +1158,21 @@
   if (hasChromeStorage() && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
+      let shouldApplyState = false;
+      let zappedChanged = false;
       Object.keys(changes).forEach((k) => {
         if (!STORAGE_KEYS.includes(k)) return;
         if (isInitialLoadPending) dirtyKeysFromOnChanged.add(k);
         config[k] = changes[k].newValue === undefined ? cloneDefaultValue(k) : changes[k].newValue;
+        if (RELEVANT_STATE_KEYS.has(k)) shouldApplyState = true;
+        if (k === 'zappedSelectors') zappedChanged = true;
       });
-      applyState();
+      if (!shouldApplyState && changes.trackingData && hasDailyQuotaForCurrentHost()) {
+        shouldApplyState = true;
+      }
+      if (shouldApplyState) {
+        applyState({ forceZappedDomScan: zappedChanged });
+      }
       if (changes.tempUnblocks) syncCountdownTicker();
     });
   }
@@ -1039,7 +1200,7 @@
           el.classList.remove('kill-addiction-zapped-collapsed', 'kill-addiction-zapped');
           el.style.removeProperty('display');
         });
-        applyZappedSelectors(nextList);
+        applyZappedSelectors(nextList, true);
         showToast('Reset hidden elements for this site');
         sendResponse({ status: 'ZAPPED_RESET' });
       } else if (req.action === 'TEMP_UNBLOCK_EXPIRED') {
@@ -1061,10 +1222,11 @@
           return;
         }
         const reqDom = normalizeHost(req.domain);
-        if (!reqDom || reqDom === cleanHost || reqDom === extractRootDomain(cleanHost)) {
+        const rootDom = extractRootDomain(cleanHost);
+        const reqMembers = reqDom ? getDomainGroupMembers(reqDom) : [];
+        if (!reqDom || reqMembers.includes(cleanHost) || (rootDom && reqMembers.includes(rootDom))) {
           let mins = req.quotaMinutes || req.mins || 0;
           if (!mins && config.dailyQuotas && typeof config.dailyQuotas === 'object') {
-            const rootDom = extractRootDomain(cleanHost);
             const candidates = [
               ...getDomainGroupMembers(reqDom || cleanHost),
               cleanHost,
